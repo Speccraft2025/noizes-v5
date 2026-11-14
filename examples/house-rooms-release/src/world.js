@@ -478,7 +478,12 @@ function buildWorld(scene, T, opts = {}) {
     R.hits.forEach((h) => { h.userData.room = index; }); W.shadowFrames = 8;
     // compile the new room's shaders in parallel (KHR_parallel_shader_compile) while it is still hidden, instead of
     // stalling the first frame that sees it; W.update reveals it anyway after 700 ms so a slow driver can never leave a void
-    if (opts.renderer && opts.renderer.compileAsync && opts.camera) { R.g.visible = false; opts.renderer.compileAsync(R.g, opts.camera, scene).then(() => { R.g.visible = true; }, () => { R.g.visible = true; }); }
+    if (opts.renderer && opts.renderer.compileAsync && opts.camera) {
+      // Three's compileAsync polls each material's program on a timer; disposing a material mid-poll throws an uncaught
+      // TypeError inside that timer. So a room left before its compile settles is disposed only once it has.
+      R.g.visible = false; const done = () => { R.compiling = null; if (R.gone) disposeRoom(R); else R.g.visible = true; };
+      R.compiling = opts.renderer.compileAsync(R.g, opts.camera, scene).then(done, done);
+    }
     return R;
   };
   // Atmosphere for 06—BRASS BAR: flat silhouettes (camera-facing sprites drawn once on canvas), never rigs.
@@ -498,8 +503,9 @@ function buildWorld(scene, T, opts = {}) {
   }
   W.hideRoom = function (index) {
     const R = W.rooms[index]; if (!R) return; delete W.rooms[index]; scene.remove(R.g);
-    R.g.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); R.own.forEach((m) => m.dispose && m.dispose());
+    if (R.compiling) R.gone = true; else disposeRoom(R);
   };
+  function disposeRoom(R) { R.g.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); R.own.forEach((m) => m.dispose && m.dispose()); }
   W.activeHits = function () { let a = W.hits; for (const k in W.rooms) a = a.concat(W.rooms[k].hits); return a; };
 
   /* ---------- per frame ---------- */

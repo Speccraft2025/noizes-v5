@@ -194,14 +194,18 @@ function buildWorld(scene, T, opts = {}) {
     bx(COR, -2.1, -0.8, 0, 3.4, -12.3, -12, M.stone); bx(COR, 0.8, 2.1, 0, 3.4, -12.3, -12, M.stone); bx(COR, -0.8, 0.8, 2.6, 3.4, -12.3, -12, M.stone);
     bx(COR, -0.87, -0.8, 0, 2.6, -12.32, -11.98, M.timberDark); bx(COR, 0.8, 0.87, 0, 2.6, -12.32, -11.98, M.timberDark); bx(COR, -0.87, 0.87, 2.6, 2.68, -12.32, -11.98, M.timberDark);
     pendant(COR, 0, 2.8, -0.6); pendant(COR, 0, 2.8, -5.2); pendant(COR, 0, 2.8, -10, 0.24);
-    for (const [x, z] of [[-1.74, 2.2], [1.74, 2.2], [-1.3, -11.94], [1.3, -11.94]]) sconce(COR, x, 2.0, z);
+    for (const [x, z] of [[-1.3, -11.94], [1.3, -11.94]]) sconce(COR, x, 2.0, z, 0xd89a52);
     // five door leaves, a light strip under each (the colour of the room behind it), and a brass plaque beside it
-    W.sills = []; W.plaques = [];
+    W.sills = []; W.plaques = []; W.nums = [];
     PLAN.SLOTS.forEach((sl, k) => {
-      const d = sl.side ? door(COR, sl.side * 1.84, sl.z - DW, DW * 2, 2.6, -Math.PI / 2, sl.side < 0 ? 1 : -1, 0xdcc8b0) : door(COR, 0.8, -12.04, 1.6, 2.6, Math.PI, 1, 0xdcc8b0); W.doors.push(d);
+      const d = sl.side ? door(COR, sl.side * 1.84, sl.z - DW, DW * 2, 2.6, -Math.PI / 2, sl.side < 0 ? 1 : -1, 0x4a3c32) : door(COR, 0.8, -12.04, 1.6, 2.6, Math.PI, 1, 0x4a3c32); W.doors.push(d);
       const mat = emisMat(0xffffff, 1); if (sl.side) plane(COR, DW * 2, 0.05, mat, sl.side * 1.78, 0.03, sl.z, -sl.side * Math.PI / 2); else plane(COR, 1.6, 0.05, mat, 0, 0.03, -11.98, 0);
       const g = sl.side ? glow(COR, sl.side * 1.6, 0.25, sl.z, 0xffffff, 2.2, 0.3) : glow(COR, 0, 0.25, -11.8, 0xffffff, 2.2, 0.3);
       W.sills.push({ mat, glow: g, color: col(0xffffff), on: false });
+      // the track number, on both faces of the leaf so it swings with the door
+      const nm = new THREE.MeshBasicMaterial({ color: 0x404040, fog: false }), w = sl.side ? DW * 2 : 1.6;
+      for (const face of [1, -1]) { const m = plane(d.pivot, 0.36, 0.45, nm, w / 2, 1.98, face * 0.037, face < 0 ? Math.PI : 0); m.renderOrder = 2; }
+      W.nums.push({ mat: nm, lit: 1 });
       const pm = std({ metalness: 0.9, roughness: 0.34 }); W.plaques.push(sl.side ? plane(COR, 0.44, 0.22, pm, sl.side * 1.79, 1.5, sl.z + DW + 0.42, -sl.side * Math.PI / 2) : plane(COR, 0.44, 0.22, pm, -1.18, 1.5, -11.99, 0));
       if (sl.side) hit(COR, 'door:' + k, Math.min(sl.side * 1.2, sl.side * 2.3), Math.max(sl.side * 1.2, sl.side * 2.3), 0, 2.8, sl.z - 1, sl.z + 1); else hit(COR, 'door:' + k, -1.1, 1.1, 0, 2.8, -12.5, -11.3);
     });
@@ -214,8 +218,7 @@ function buildWorld(scene, T, opts = {}) {
       const mat = new THREE.MeshBasicMaterial({ color: 0x1a1612 }), m = plane(COR, 1.0, 0.75, mat, s * 1.745, 1.65, z, -s * Math.PI / 2);
       bx(COR, s * 1.72 - 0.03, s * 1.72 + 0.03, 2.14, 2.17, z - 0.3, z + 0.3, M.brass); glow(COR, s * 1.6, 1.9, z, 0xffc890, 1.6, 0.16); return { mesh: m, mat, anim: null, t: 0 };
     });
-    rbx(COR, 1.12, 1.72, 0.42, 0.5, -3.3, -1.9, M.timber, 0.02); bx(COR, 1.2, 1.66, 0, 0.42, -3.2, -2.95, M.timberDark); bx(COR, 1.2, 1.66, 0, 0.42, -2.25, -2.0, M.timberDark); contact(COR, 1.1, 1.75, -3.3, -1.9, 0.02, 0.2);
-    pot(COR, 1.3, 0, 0.9, 0.3, 0.62); plant(COR, 1.3, 0.55, 0.9, 1.2, T.leaf, 8, 0.75, 21); pot(COR, -1.35, 0, -10.9, 0.24, 0.9, M.brass); plant(COR, -1.35, 0.85, -10.9, 0.8, T.fern, 7, 0.6, 23);
+    // (bench and potted plants removed: the corridor reads cleaner with only doors, numbers, pictures and light)
     // the front end: doors to the steps on the ground floor, a dusk window on the floors above
     const fl = door(COR, -1.5, 3.85, 1.6, 3.0, 0, 1, 0xd9c6b2), fr = door(COR, 1.5, 3.85, 1.4, 3.0, Math.PI, -1, 0xd9c6b2); fl.open = 1.4; fr.rest = 1.08; fr.open = 1.5; fr.angle = fr.target = 1.08; W.front = [fl, fr];
     W.window = plane(COR, 3.0, 3.05, emisMat(0xffffff, 0.5, T.forest), 0, 1.52, 3.86, Math.PI); for (const x of [-0.5, 0.5]) bx(W.window, x - 0.02, x + 0.02, -1.52, 1.52, 0.01, 0.05, M.dark);
@@ -230,16 +233,25 @@ function buildWorld(scene, T, opts = {}) {
   W.setFloor = function (f, info) {
     W.floor = f; W.window.visible = f !== 0; W.front.forEach((d) => { d.pivot.visible = f === 0; });
     W.runner.material.color.set([0x6f6a66, 0x5f6a70, 0x70625c, 0x646a5c][f % 4]);
-    if (W.liftSign.material.map) W.liftSign.material.map.dispose(); W.liftSign.material.map = T.floorSign(f + 1, FLOORS); W.liftSign.material.needsUpdate = true;
+    W.liftSign.material.map = T.floorSign(f + 1, FLOORS); W.liftSign.material.needsUpdate = true;
     PLAN.SLOTS.forEach((sl, k) => {
-      const r = info.rooms[k], on = !!r; W.doors[k].pivot.visible = W.plaques[k].visible = W.sills[k].glow.visible = on; W.sills[k].on = on;
-      if (!on) { W.sills[k].mat.color.set(0x000000); return; } W.sills[k].color.set(r.color);
+      const r = info.rooms[k], on = !!r; W.plaques[k].visible = W.sills[k].glow.visible = on; W.sills[k].on = on;
+      W.nums[k].mat.map = T.doorNum(r ? r.n : k + 1, !!(r && r.open)); W.nums[k].mat.needsUpdate = true; W.nums[k].open = !!(r && r.open); W.doors[k].pivot.visible = !!r;
+      if (!on) { W.sills[k].mat.color.set(0x000000); return; } W.sills[k].color.set(r.color); if (!r.open) W.sills[k].color.multiplyScalar(0.12);
       if (!plaqueCache[r.index]) plaqueCache[r.index] = T.plaque(r.index + 1, r.title);
       const pm = W.plaques[k].material; pm.map = plaqueCache[r.index].map; pm.bumpMap = plaqueCache[r.index].bump; pm.bumpScale = 1.2; pm.needsUpdate = true;
     });
     W.frames.forEach((fr, k) => { const p = info.frames[k]; fr.mesh.visible = !!p; if (!p) return; fr.mat.map = p.tex; fr.mat.color.set(0xd8d0c8); fr.anim = p.anim || null; fr.t = 0; fr.mat.needsUpdate = true; });
-    W.corEgg.visible = !!info.egg; W.shadowFrames = 6;
+    W.corEgg.visible = !!info.egg; W.shadowFrames = 6; W.revealDoors();
   };
+  // Entering a floor: the door numbers light one after another, nearest first. A handful of colour writes for ~2 s, nothing else.
+  let seq = -1;
+  W.revealDoors = function (instant) { seq = instant ? 99 : 0; W.nums.forEach((q) => { q.mat.color.setScalar(instant ? (q.open ? 1 : 0.4) : 0.06); }); };
+  function stepReveal(dt, reduced) {
+    if (seq < 0) return; seq += dt; const done = reduced || seq > 2.6;
+    W.nums.forEach((q, k) => { const v = done ? 1 : Math.max(0, Math.min(1, (seq - 0.25 - k * 0.32) / 0.4)), flash = done ? 0 : Math.max(0, 1 - Math.abs(seq - 0.25 - k * 0.32 - 0.35) * 4) * 0.5; q.mat.color.setScalar((q.open ? 0.06 + 0.94 * v : 0.06 + 0.34 * v) + (q.open ? flash : 0)); });
+    if (done) seq = -1;
+  }
 
   /* ---------- rooms ---------- */
   // A is what the room hears this frame: { on, level, bass, mid, high, kick, snare, hat, hit, bands[16], red, t }
@@ -446,6 +458,7 @@ function buildWorld(scene, T, opts = {}) {
   /* ---------- per frame ---------- */
   // s = { reduced, time, zone: 'outside' | 'hall' | room index, rooms: { index: A }, focus: slot or -1, preview: A or null, camZ }
   W.update = function (dt, s) {
+    stepReveal(dt, s.reduced);
     for (const d of W.doors.concat(W.front)) { const before = d.angle; d.angle += (d.target - d.angle) * Math.min(1, dt * 2.4); d.pivot.rotation.y = d.yawClosed + d.sign * d.angle; if (Math.abs(d.angle - before) > 0.0005) W.shadowFrames = Math.max(W.shadowFrames, 2); }
     EXT.visible = W.floor === 0 && s.camZ > 0.5; if (EXT.visible) W.extRain(dt, s.reduced ? 0.15 : 1);
     for (const k in W.rooms) { const R = W.rooms[k], A = s.rooms[k]; if (!A) continue; R.fx(dt, A); if (R.tv) R.tv(A); if (s.zone !== R.index) { W.gain.spot = 1; W.gain.pts[0] = W.gain.pts[1] = W.gain.pts[2] = 1; } }

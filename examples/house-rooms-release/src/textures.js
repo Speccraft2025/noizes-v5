@@ -358,8 +358,23 @@ function buildTextures() {
     }
     T.ganja = tex(c, { repeat: false });
   }
-  // small brass sign above the lift
-  T.floorSign = (n, of) => {
+  // the track number on every door: brass numerals on a black lacquer plate. Cached per number (drawn once, uploaded once).
+  const DISPLAY = '"Avenir Next Condensed","DIN Condensed","Helvetica Neue","Roboto Condensed","Arial Narrow",sans-serif';
+  const numCache = {};
+  T.doorNum = (n, open) => {
+    const key = n + (open ? '' : 's'); if (numCache[key]) return numCache[key];
+    const [c, g] = cnv(256, 320); g.fillStyle = '#07070a'; g.fillRect(0, 0, 256, 320);
+    g.strokeStyle = open ? 'rgba(214,170,98,.85)' : 'rgba(214,170,98,.3)'; g.lineWidth = 3; g.strokeRect(10, 10, 236, 300);
+    g.fillStyle = open ? '#e9c27a' : '#5d5240'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = `800 178px ${DISPLAY}`; g.fillText(String(n).padStart(2, '0'), 128, 150);
+    g.fillRect(98, 252, 60, 3);
+    g.font = `600 22px ${DISPLAY}`; g.fillText(open ? 'TRACK' : 'SEALED', 128, 284);
+    return (numCache[key] = tex(c, { repeat: false }));
+  };
+  // small brass sign above the lift (one texture per floor, made once)
+  const signCache = {};
+  T.floorSign = (n, of) => signCache[n + '/' + of] || (signCache[n + '/' + of] = drawSign(n, of));
+  const drawSign = (n, of) => {
     const [c, g] = cnv(256, 128); g.fillStyle = '#0c0a08'; g.fillRect(0, 0, 256, 128); g.strokeStyle = '#b08a48'; g.lineWidth = 4; g.strokeRect(4, 4, 248, 120);
     g.fillStyle = '#ffcf8a'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '500 20px "Avenir Next","Helvetica Neue",sans-serif'; g.fillText('F L O O R', 128, 30);
     g.font = '500 62px "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif'; g.fillText(n + ' / ' + of, 128, 82);

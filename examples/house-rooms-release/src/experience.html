@@ -27,14 +27,19 @@
 
 <section id="panel" hidden aria-label="Rooms and tracks">
   <ol id="track-list"></ol>
-  <label class="check"><input id="auto-box" type="checkbox"> Tour: walk me through each room</label>
+  <label class="check"><input id="auto-box" type="checkbox"> Guided tour (autoplay through the rooms)</label>
+  <p class="keys">Keys: <kbd>1</kbd>–<kbd>5</kbd> doors · <kbd>0</kbd> corridor · <kbd>L</kbd> lift · <kbd>N</kbd> next track · <kbd>R</kbd> resume tour · <kbd>A</kbd> tour on/off · <kbd>Space</kbd> play/pause · <kbd>T</kbd> tracks · <kbd>Esc</kbd> back</p>
   <label class="check"><input id="reduce-b" type="checkbox"> Reduce motion</label>
   <button id="tips-btn" type="button" class="link">Show tips again</button>
   <button id="to-simple" type="button" class="link">Simple player</button>
 </section>
 
 <p id="hint" aria-hidden="true"></p>
-<aside id="guide" hidden role="status"><p id="guide-text"></p><button id="guide-close" type="button" aria-label="Dismiss tip">Got it</button></aside>
+<aside id="guide" hidden aria-labelledby="guide-text">
+  <div id="mascot" aria-hidden="true"><span class="mascot-ph"><i></i><i></i></span></div>
+  <div class="bubble"><p id="guide-text" role="status"></p><div id="guide-actions"></div></div>
+  <button id="guide-close" type="button" aria-label="Dismiss">×</button>
+</aside>
 <p id="floor-card" hidden aria-hidden="true"></p>
 <button id="back-btn" type="button" hidden>Corridor</button>
 

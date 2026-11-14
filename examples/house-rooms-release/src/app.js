@@ -28,7 +28,7 @@
   let lastSave = '';
   function persist() {
     if (!engine) return;
-    const value = JSON.stringify({ kind: 'tape-rooms', positions: engine.positions(), volume: engine.master, reduced, auto, lyrics: lyricsOn, last_room: isRoom(loc) ? loc : null, tips: [...seen], eggs: [...found], audio_path: engine.graph() ? 'webaudio' : 'element' });
+    const value = JSON.stringify({ kind: 'tape-rooms', positions: engine.positions(), volume: engine.master, reduced, auto, tour_at: tourAt, lyrics: lyricsOn, last_room: isRoom(loc) ? loc : null, tips: [...seen], eggs: [...found], audio_path: engine.graph() ? 'webaudio' : 'element' });
     if (value === lastSave) return; lastSave = value;
     try { if (window.parent && window.parent !== window) window.parent.postMessage({ type: 'noizes:storage:set', key: CFG.resumeKey, value }, '*'); } catch (e) {}
     try { localStorage.setItem(CFG.resumeKey, value); } catch (e) {}
@@ -120,7 +120,7 @@
     else { if (isRoom(cur)) steps.push('hall'); if (f !== 0) steps.push({ floor: 0 }); steps.push('outside'); }
     queue = steps; autoDelay = -1; if (!move && !lift) next();
   }
-  function go(i) { travel(i); }
+  function go(i) { manual(); travel(i); }
   function toFloor(f) { if (!started || overlay) return; const cur = move ? move.to : loc; queue = cur === 'outside' ? ['hall', { floor: f }] : isRoom(cur) ? ['hall', { floor: f }] : [{ floor: f }]; autoDelay = -1; if (!move && !lift) next(); }
   function next() {
     while (queue.length) {
@@ -137,7 +137,9 @@
     const from = move.from; loc = move.to; move = null;
     if (isRoom(from)) { const d = engine.deck(ROOMS[from].track); if (!d.ended && trackOf(loc) !== ROOMS[from].track) d.userPaused = false; }
     for (const k in W.rooms) if (+k !== loc && queue[0] !== +k) stale[k] = 1.6; // let the door close before the room behind it is put away
+    if (auto && isRoom(loc)) tourAt = loc;
     lookYaw = 0; lookPitch = 0; autoWait = 0; persist(); render(); announce(); coach();
+    if (loc === 'hall' && from === 'outside') W.revealDoors(reduced);
     if (loc === 'hall' && auto && !toured && !queue.length) { toured = true; autoDelay = 2.8; }
     next();
   }
@@ -146,14 +148,41 @@
 
   /* ---------- the tour: on by default, it walks you into each room in order and moves on when its song ends ---------- */
   let autoDelay = -1, autoWait = 0, toured = false;
-  function setAuto(v) { auto = !!v; $('auto-box').checked = auto; if (!auto) autoDelay = -1; persist(); render(); }
+  let tourAt = saved.tour_at != null ? saved.tour_at : -1;
+  function setAuto(v) { auto = !!v; $('auto-box').checked = auto; if (!auto) autoDelay = -1; else if (guideSticky) hideTip(); persist(); render(); }
+  // Any deliberate navigation by the listener ends the guided tour at once; nothing new plays by surprise afterwards.
+  function manual() {
+    if (!auto) return; setAuto(false); queue = queue.filter((q) => typeof q !== 'number'); // drop rooms the tour had queued
+    guide('You exited autoplay. Resume returns to the guided sequence; Next continues with the next track.', [{ label: 'Resume tour', run: resumeTour }, { label: 'Next track', run: nextTrack }], true);
+    $('live').textContent = 'Autoplay off.';
+  }
+  function resumeTour() {
+    hideTip(); const here = move ? move.to : loc;
+    let target = tourAt >= 0 && playable(tourAt) ? tourAt : isRoom(here) ? here : firstPlayable();
+    if (target >= 0 && engine.deck(ROOMS[target].track).ended) target = nextPlayable(target);
+    setAuto(true);
+    if (target < 0) { say('That was the last track, so there is nothing left to tour.'); setAuto(false); return; }
+    tourAt = target; if (here === target && !move) { const d = engine.deck(ROOMS[target].track); if (d.userPaused) engine.toggle(ROOMS[target].track); } else travel(target);
+  }
+  function nextTrack() {
+    hideTip(); const here = move ? move.to : loc, base = isRoom(here) ? here : tourAt, t = nextPlayable(base);
+    if (t < 0) { say('That was the last track.'); return; } travel(t);
+  }
   $('auto-box').addEventListener('change', (e) => setAuto(e.target.checked));
 
   /* ---------- the guide: one short tip at a time, each shown once ---------- */
   const tips = []; let tipLeft = 0;
   function tip(id, text, force) { if (!force && seen.has(id)) return; seen.add(id); tips.push(text); }
-  function say(text) { tips.length = 0; $('guide-text').textContent = text; $('guide').hidden = false; tipLeft = 6; }
-  function hideTip() { $('guide').hidden = true; tipLeft = 0; }
+  let guideSticky = false;
+  // The guide is one compact speech panel. actions = [{ label, run }]; a sticky panel stays until answered or dismissed.
+  function guide(text, actions, sticky) {
+    $('guide-text').textContent = text; const box = $('guide-actions'); box.replaceChildren();
+    (actions || []).forEach((a, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = a.label; if (i === 0) b.className = 'primary'; b.addEventListener('click', a.run); box.appendChild(b); });
+    $('guide').hidden = false; guideSticky = !!sticky; tipLeft = sticky ? 0 : 7;
+    if (actions && actions.length) box.firstChild.focus({ preventScroll: true });
+  }
+  function say(text) { tips.length = 0; guide(text); }
+  function hideTip() { $('guide').hidden = true; tipLeft = 0; guideSticky = false; $('guide-actions').replaceChildren(); }
   $('guide-close').addEventListener('click', hideTip);
   function coach() {
     if (loc === 'outside') tip('start', 'Tap the front door to step inside. You can drag to look around at any time.');
@@ -180,7 +209,7 @@
   }
   const setLabel = (key, a, b, c) => { const el = labels[key]; el.children[0].textContent = a; el.children[1].textContent = b; el.children[2].textContent = c; };
   makeLabel('front', () => travel('hall')); setLabel('front', 'Enter', 'Front door', '');
-  makeLabel('lift', () => openLift());
+  makeLabel('lift', () => { manual(); openLift(); });
   for (let k = 0; k < PER; k++) { makeLabel('d' + k, () => { const ri = floor * PER + k; if (ri < NR) go(ri); }, k); anchors['d' + k] = V(slotGeo(k).label); }
   function updateLabels() {
     setLabel('lift', 'Lift', 'Floor ' + (floor + 1) + ' of ' + FLOORS, 'Change floor');
@@ -202,7 +231,7 @@
   }
   function closePanel() { $('panel').hidden = true; $('tracks-btn').setAttribute('aria-expanded', 'false'); }
   $('tracks-btn').addEventListener('click', () => { const open = $('panel').hidden; $('panel').hidden = !open; $('tracks-btn').setAttribute('aria-expanded', String(open)); if (open) { render(); const here = $('track-list').querySelector('button.here') || $('track-list').querySelector('button'); here.focus(); } });
-  $('back-btn').addEventListener('click', back);
+  $('back-btn').addEventListener('click', () => { manual(); back(); });
   const setReduced = (v) => { reduced = !!v; $('reduce-a').checked = reduced; $('reduce-b').checked = reduced; document.body.classList.toggle('reduce-motion', reduced); persist(); };
   $('reduce-a').addEventListener('change', (e) => setReduced(e.target.checked)); $('reduce-b').addEventListener('change', (e) => setReduced(e.target.checked)); setReduced(reduced); $('auto-box').checked = auto;
   $('play-btn').addEventListener('click', () => { if (isRoom(loc)) engine.toggle(trackOf(loc)); });
@@ -217,6 +246,12 @@
   engine.onblocked = () => { $('hint').textContent = 'Sound is blocked. Tap Play to start the song.'; };
 
   if (DEV) { const p = CFG.progress || {}; $('dev-badge').textContent = 'DEVELOPMENT BUILD · ' + (p.playable != null ? p.playable : TRACKS.length) + ' OF ' + (p.total || NR) + ' TRACKS'; $('dev-badge').hidden = false; document.body.classList.add('dev'); }
+  // pixel-art guide mascot (release.json → mascot). A sprite sheet of N frames in a row steps at its own fps; reduced motion holds frame 1.
+  if (CFG.mascot && CFG.mascot.src) {
+    const m = $('mascot'), f = CFG.mascot.frames || 1; m.replaceChildren();
+    if (f > 1) { const d = document.createElement('div'); d.className = 'mascot-sheet'; d.style.cssText = `width:100%;height:100%;background:url(${CFG.mascot.src}) 0 0/${f * 100}% 100% no-repeat;image-rendering:pixelated;--f:${f};animation:mascot ${(f / (CFG.mascot.fps || 4)).toFixed(2)}s steps(${f - 1}) infinite alternate`; m.appendChild(d); }
+    else { const img = new Image(); img.alt = ''; img.src = CFG.mascot.src; m.appendChild(img); }
+  }
   if (CFG.release.artist) { $('start-artist').textContent = CFG.release.artist; $('start-artist').hidden = false; }
   $('enter-btn').addEventListener('click', () => {
     if (started) return;
@@ -269,7 +304,7 @@
   let lastFocus = null;
   const openOverlay = (kind, el, focusEl) => { overlay = kind; lastFocus = document.activeElement; el.hidden = false; if (focusEl) focusEl.focus(); };
   const closeOverlay = (el) => { el.hidden = true; overlay = null; if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true }); };
-  { const box = $('lift-floors'); for (let f = FLOORS - 1; f >= 0; f--) { const b = document.createElement('button'); b.type = 'button'; b.dataset.f = f; b.innerHTML = '<i></i><strong></strong>'; b.children[0].textContent = two(f + 1); b.children[1].textContent = ROOMS.filter((r) => r.floor === f).map((r) => r.name).join(' · '); b.addEventListener('click', () => { closeOverlay($('lift-view')); toFloor(f); }); box.appendChild(b); } }
+  { const box = $('lift-floors'); for (let f = FLOORS - 1; f >= 0; f--) { const b = document.createElement('button'); b.type = 'button'; b.dataset.f = f; b.innerHTML = '<i></i><strong></strong>'; b.children[0].textContent = two(f + 1); b.children[1].textContent = ROOMS.filter((r) => r.floor === f).map((r) => r.name).join(' · '); b.addEventListener('click', () => { closeOverlay($('lift-view')); manual(); toFloor(f); }); box.appendChild(b); } }
   function openLift() { if (overlay || move || lift || !started) return; document.querySelectorAll('#lift-floors button').forEach((b) => b.classList.toggle('here', +b.dataset.f === floor)); openOverlay('lift', $('lift-view'), $('lift-floors').querySelector('button.here')); }
   $('lift-close').addEventListener('click', () => closeOverlay($('lift-view')));
   function openNote(k) { const n = NOTES[k]; if (!n || overlay) return; $('note-title').textContent = n.title || 'Note from the artist'; $('note-text').textContent = n.text; openOverlay('note', $('note-view'), $('note-close')); }
@@ -334,7 +369,7 @@
     for (const h of ray.intersectObjects(W.activeHits(), false)) { const a = actionFor(h.object); if (a) return a; }
     return null;
   }
-  function act(a) { if (a.note != null) openNote(a.note); else if (a.screen != null) openScreen(a.screen); else if (a.egg) openEgg(a.egg); else if (a.lift) openLift(); else if (a.to != null) travel(a.to); }
+  function act(a) { if (a.note != null) openNote(a.note); else if (a.screen != null) openScreen(a.screen); else if (a.egg) openEgg(a.egg); else if (a.lift) { manual(); openLift(); } else if (a.to != null) { if (a.manual || (loc !== 'outside' && a.to !== 'hall') || isRoom(loc)) manual(); travel(a.to); } }
   let drag = null, lastHover = 0;
   canvas.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now(), moved: false }; try { canvas.setPointerCapture(e.pointerId); } catch (err) {} });
   canvas.addEventListener('pointermove', (e) => {
@@ -355,17 +390,19 @@
     if (simpleMode || e.metaKey || e.ctrlKey || e.altKey) return;
     if (overlay) { if (e.key === 'Escape') escapeOverlay(); return; }
     const tag = e.target && e.target.tagName, onControl = tag === 'INPUT' || tag === 'BUTTON' || tag === 'AUDIO';
-    if (e.key === 'Escape') { if (!$('panel').hidden) { closePanel(); $('tracks-btn').focus(); } else if (!$('guide').hidden) hideTip(); else back(); return; }
+    if (e.key === 'Escape') { if (!$('panel').hidden) { closePanel(); $('tracks-btn').focus(); } else if (!$('guide').hidden) hideTip(); else { manual(); back(); } return; }
     if (!started) return;
     if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) { if (tag === 'INPUT') return; keys[e.key] = true; e.preventDefault(); return; }
     if (tag === 'INPUT') return;
     if (e.key >= '1' && e.key <= String(PER)) { const ri = (lift ? lift.to : floor) * PER + (+e.key - 1); if (ri < NR) go(ri); return; }
-    if (e.key === '0' || e.key === 'h' || e.key === 'H') { travel('hall'); return; }
-    if (e.key === 'PageUp') { e.preventDefault(); if (floor < FLOORS - 1) toFloor(floor + 1); return; }
-    if (e.key === 'PageDown') { e.preventDefault(); if (floor > 0) toFloor(floor - 1); return; }
-    if (e.key === 'l' || e.key === 'L') { openLift(); return; }
+    if (e.key === '0' || e.key === 'h' || e.key === 'H') { if (loc !== 'outside') manual(); travel('hall'); return; }
+    if (e.key === 'PageUp') { e.preventDefault(); if (floor < FLOORS - 1) { manual(); toFloor(floor + 1); } return; }
+    if (e.key === 'PageDown') { e.preventDefault(); if (floor > 0) { manual(); toFloor(floor - 1); } return; }
+    if (e.key === 'l' || e.key === 'L') { manual(); openLift(); return; }
+    if (e.key === 'n' || e.key === 'N') { nextTrack(); return; }
+    if (e.key === 'r' || e.key === 'R') { resumeTour(); return; }
     if (e.key === 'a' || e.key === 'A') { setAuto(!auto); return; }
-    if (e.key === 'Backspace') { back(); return; }
+    if (e.key === 'Backspace') { manual(); back(); return; }
     if (e.key === 't' || e.key === 'T') { $('tracks-btn').click(); return; }
     if (onControl) return;
     if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (loc === 'outside') travel('hall'); else if (isRoom(loc) && !move) engine.toggle(trackOf(loc)); }
@@ -496,13 +533,13 @@
     }
 
     // the tour
-    if (autoDelay >= 0) { if (loc === 'hall' && !move && !lift && !overlay && $('panel').hidden) { autoDelay -= dt; if (autoDelay < 0) { const f0 = nextPlayable(floor * PER - 1); travel(f0 >= 0 ? f0 : firstPlayable()); } } }
+    if (autoDelay >= 0) { if (loc === 'hall' && !move && !lift && !overlay && $('panel').hidden) { autoDelay -= dt; if (autoDelay < 0) { const f0 = nextPlayable(floor * PER - 1), t0 = f0 >= 0 ? f0 : firstPlayable(); tourAt = t0; travel(t0); } } }
     if (auto && isRoom(loc) && !move && !lift && !overlay) {
-      if (engine.deck(trackOf(loc)).ended) { autoWait += dt; if (autoWait > 1.4) { autoWait = 0; const nx = nextPlayable(loc); if (nx >= 0) travel(nx); else { travel('hall'); tip('tour-end', 'That was the last room, so the tour is over. Wander wherever you like.', true); } } } else autoWait = 0;
+      if (engine.deck(trackOf(loc)).ended) { autoWait += dt; if (autoWait > 1.4) { autoWait = 0; const nx = nextPlayable(loc); if (nx >= 0) { tourAt = nx; travel(nx); } else { travel('hall'); tip('tour-end', 'That was the last room, so the tour is over. Wander wherever you like.', true); } } } else autoWait = 0;
     }
     // the guide
     if (tipLeft > 0) { tipLeft -= dt; if (tipLeft <= 0) hideTip(); }
-    else if (tips.length && started && !overlay && !lift) { $('guide-text').textContent = tips.shift(); $('guide').hidden = false; tipLeft = 9; }
+    else if (tips.length && started && !overlay && !lift && !guideSticky) guide(tips.shift());
 
     hudTick += dt; saveTick += dt;
     if (hudTick > 0.25) {
@@ -513,20 +550,16 @@
     if (saveTick > 3) { saveTick = 0; persist(); }
   }
   // In the corridor the door you point at, tab to, or face is the one you overhear.
-  function focusDoor() {
-    if (hoverDoor >= 0) return hoverDoor;
-    let best = -1, bd = 9;
-    for (let k = 0; k < PER; k++) { if (!playable(floor * PER + k)) continue; const a = dirAngles(camera.position, anchors['d' + k]), d = Math.abs(wrap(a.yaw - (yaw + lookYaw))); if (d < bd) { bd = d; best = k; } }
-    return bd < 0.45 ? best : -1;
-  }
+  // In the corridor you overhear only a door you deliberately point at or tab to — never one you merely face.
+  function focusDoor() { return hoverDoor >= 0 && playable(floor * PER + hoverDoor) ? hoverDoor : -1; }
   window.addEventListener('pagehide', persist);
   document.addEventListener('visibilitychange', () => { if (document.hidden) persist(); });
 
   setFloor(0);
   // test hooks: advance the experience in fixed steps (used when the page is throttled or headless), and look inside
   window.__nz = window.__house = {
-    engine, scene, renderer, travel, toFloor, setAuto, openEgg,
-    state: () => ({ loc, floor, moving: !!move, to: move && move.to, queue: queue.slice(), lift: !!lift, auto, tier, overlay, rooms: Object.keys(W.rooms), wish: engine.wish, playing: engine.decks.map((d) => !d.el.paused), gains: engine.decks.map((d) => +d.cur.toFixed(3)), times: engine.decks.map((d) => +d.el.currentTime.toFixed(2)), P: engine.decks.map((d) => +d.P.toFixed(2)), graph: engine.graph() }),
+    engine, scene, renderer, travel, toFloor, setAuto, openEgg, go, manual, resumeTour, nextTrack, act,
+    state: () => ({ loc, floor, tourAt, guide: $('guide').hidden ? null : $('guide-text').textContent, moving: !!move, to: move && move.to, queue: queue.slice(), lift: !!lift, auto, tier, overlay, rooms: Object.keys(W.rooms), wish: engine.wish, playing: engine.decks.map((d) => !d.el.paused), gains: engine.decks.map((d) => +d.cur.toFixed(3)), times: engine.decks.map((d) => +d.el.currentTime.toFixed(2)), P: engine.decks.map((d) => +d.P.toFixed(2)), graph: engine.graph() }),
     setLyrics: (ti, lines) => { TRACKS[ti].lyrics = lines; render(); },
     step: (seconds) => { for (let i = 0, n = Math.round(seconds * 30); i < n; i++) tick(1 / 30); },
     look: (y, p) => { lookYaw = y; lookPitch = p || 0; },

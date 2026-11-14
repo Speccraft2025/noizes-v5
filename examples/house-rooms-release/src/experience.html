@@ -30,6 +30,10 @@
   <label class="check"><input id="auto-box" type="checkbox"> Guided tour (autoplay through the rooms)</label>
   <p class="keys">Keys: <kbd>1</kbd>–<kbd>5</kbd> doors · <kbd>0</kbd> corridor · <kbd>L</kbd> lift · <kbd>N</kbd> next track · <kbd>R</kbd> resume tour · <kbd>A</kbd> tour on/off · <kbd>Space</kbd> play/pause · <kbd>T</kbd> tracks · <kbd>Esc</kbd> back</p>
   <label class="check"><input id="reduce-b" type="checkbox"> Reduce motion</label>
+  <label class="check"><input id="low-box" type="checkbox" aria-describedby="low-note"> Low-power mode</label>
+  <p id="low-note" class="fine-note">Lower resolution, no glow pass, 30 frames a second, no crowd in the bar. Gentler on battery and older phones.</p>
+  <label class="check"><input id="wake-box" type="checkbox" aria-describedby="wake-note"> Keep screen awake while listening</label>
+  <p id="wake-note" class="fine-note">Stops the screen dimming while a track plays. Uses more battery. Lets go when you pause, leave the room or switch apps.</p>
   <button id="tips-btn" type="button" class="link">Show tips again</button>
   <button id="to-simple" type="button" class="link">Simple player</button>
 </section>
@@ -42,6 +46,7 @@
 </aside>
 <p id="floor-card" hidden aria-hidden="true"></p>
 <button id="back-btn" type="button" hidden>Corridor</button>
+<button id="resume-chip" type="button" hidden>Resume playback</button>
 
 <section id="lyrics" hidden aria-label="Lyrics"><p class="ly-prev" aria-hidden="true"></p><p class="ly-cur"></p><p class="ly-next" aria-hidden="true"></p></section>
 <section id="hud" hidden aria-label="Now playing">

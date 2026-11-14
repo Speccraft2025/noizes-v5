@@ -5,6 +5,9 @@
    Skippable at any moment (button, Escape/Enter/Space, a tap on the cover). Under reduced motion there are
    no fades: the cover is shown still for a moment and then cut to the start screen.
    Exposes window.NZ_INTRO = { done: Promise, skip(), skipped } */
+// errors anywhere on the page are collected for the self-test and the perf HUD (never sent anywhere)
+window.__errs = []; window.addEventListener('error', (e) => { window.__errs.push(String(e.message || e)); });
+window.addEventListener('unhandledrejection', (e) => { const m = String(e.reason && e.reason.message || e.reason); if (!/play\(\)|NotAllowed|AbortError|interrupted/i.test(m)) window.__errs.push('unhandled: ' + m); });
 (function () {
   const CFG = window.NZ_CONFIG || {}, $ = (id) => document.getElementById(id), QS = new URLSearchParams(location.search);
   const splash = $('splash'), cover = $('splash-cover'), word = $('splash-word'), skipBtn = $('skip-intro'), start = $('start');

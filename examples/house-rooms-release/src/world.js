@@ -231,6 +231,24 @@ function buildWorld(scene, T, opts = {}) {
     // the hidden plant, when the creator has put it in a corridor
     W.corEgg = new THREE.Group(); COR.add(W.corEgg); pot(W.corEgg, 1.35, 0, -11.1, 0.22, 0.5, M.bronze); plant(W.corEgg, 1.35, 0.45, -11.1, 0.9, T.ganja, 7, 0.5, 91, 0xffffff); glow(W.corEgg, 1.35, 0.9, -11.1, 0xc8ff9a, 1.5, 0.16); hit(W.corEgg, 'egg', 0.95, 1.75, 0, 1.6, -11.5, -10.7); W.corEgg.visible = false;
   }
+  // The corridor is ~110 boxes of six materials that never move: merge them into one mesh per material
+  // (draw calls in the corridor were the biggest single cost on phones). Doors, signs, pictures, plaques and hit boxes stay separate.
+  mergeStatic(COR, new Set([CM.wall, CM.trim, CM.floor, CM.ceil, M.brass, M.dark]));
+  function mergeStatic(group, mats) {
+    const byMat = new Map();
+    for (const m of group.children) if (m.isMesh && mats.has(m.material) && !m.userData.hit) { if (!byMat.has(m.material)) byMat.set(m.material, []); byMat.get(m.material).push(m); }
+    for (const [mat, list] of byMat) {
+      if (list.length < 2) continue; const pos = [], nor = [], uv = [];
+      for (const m of list) {
+        m.updateMatrix(); const g = (m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone()).applyMatrix4(m.matrix);
+        pos.push(g.attributes.position.array); nor.push(g.attributes.normal.array); uv.push(g.attributes.uv ? g.attributes.uv.array : new Float32Array(g.attributes.position.count * 2)); g.dispose();
+        group.remove(m); m.geometry.dispose();
+      }
+      const cat = (arrs) => { const out = new Float32Array(arrs.reduce((n, a) => n + a.length, 0)); let o = 0; for (const a of arrs) { out.set(a, o); o += a.length; } return out; };
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(cat(pos), 3)); g.setAttribute('normal', new THREE.BufferAttribute(cat(nor), 3)); g.setAttribute('uv', new THREE.BufferAttribute(cat(uv), 2)); g.computeBoundingSphere();
+      group.add(sh(new THREE.Mesh(g, mat)));
+    }
+  }
   const hallRig = { hemi: 0.3, spot: { p: [0, 2.72, -5.2], t: [0, 0, -5.2], c: 0xffa95c, i: 26, a: 1.0, d: 7 }, pts: [{ p: [0, 2.5, -0.6], c: 0xff9e52, i: 7, d: 6.5 }, { p: [0, 2.5, -10], c: 0xff9448, i: 8, d: 6.5 }, { p: [0, 1.2, -6], c: 0xffffff, i: 0, d: 5 }] };
   const plaqueCache = {};
   // Dress the corridor for a floor. info = { rooms: [{ index, title, color }] (up to five), frames: [{ tex, anim }], egg: bool }
@@ -425,7 +443,7 @@ function buildWorld(scene, T, opts = {}) {
     let R = W.rooms[index]; if (R) return R;
     const def = extra.def || ROOM_DEFS[index % ROOM_DEFS.length], geo = slotGeo(slot);
     R = W.rooms[index] = { index, slot, g: new THREE.Group(), own: [], hits: [], c: col(def.c), v: def.v || 0, fx: () => {} };
-    R.g.position.fromArray(geo.origin); R.g.rotation.y = geo.rot; scene.add(R.g);
+    R.g.position.fromArray(geo.origin); R.g.rotation.y = geo.rot; scene.add(R.g); R.born = performance.now();
     ARCH[def.a](R);
     R.rig.hemi = (R.rig.hemi || 0.5) * 1.05; if (R.rig.spot.k !== 0) R.rig.spot.i *= 1.3; R.rig.pts.forEach((q) => { q.i *= 1.15; });
     const loc = (p) => roomPoint(slot, p); R.rig.spot.p = loc(R.rig.spot.p); R.rig.spot.t = loc(R.rig.spot.t); R.rig.pts.forEach((q) => { q.p = loc(q.p); });
@@ -457,7 +475,11 @@ function buildWorld(scene, T, opts = {}) {
     }
     if (extra.npcs) R.npcs = npcs(R, extra.npcs);
     if (extra.egg) { const x = R.W / 2 - 0.7, z = -1.1; pot(R.g, x, 0, z, 0.22, 0.5); plant(R.g, x, 0.45, z, 0.9, T.ganja, 7, 0.5, 91, 0xffffff); glow(R.g, x, 0.9, z, 0xc8ff9a, 1.5, 0.16); hit(R.g, 'egg', x - 0.4, x + 0.4, 0, 1.6, z - 0.4, z + 0.4, R.hits); }
-    R.hits.forEach((h) => { h.userData.room = index; }); W.shadowFrames = 8; return R;
+    R.hits.forEach((h) => { h.userData.room = index; }); W.shadowFrames = 8;
+    // compile the new room's shaders in parallel (KHR_parallel_shader_compile) while it is still hidden, instead of
+    // stalling the first frame that sees it; W.update reveals it anyway after 700 ms so a slow driver can never leave a void
+    if (opts.renderer && opts.renderer.compileAsync && opts.camera) { R.g.visible = false; opts.renderer.compileAsync(R.g, opts.camera, scene).then(() => { R.g.visible = true; }, () => { R.g.visible = true; }); }
+    return R;
   };
   // Atmosphere for 06—BRASS BAR: flat silhouettes (camera-facing sprites drawn once on canvas), never rigs.
   // Hard budget of 4 per scene; the app passes 0 in low-power mode.
@@ -486,7 +508,7 @@ function buildWorld(scene, T, opts = {}) {
     stepReveal(dt, s.reduced);
     for (const d of W.doors.concat(W.front)) { const before = d.angle; d.angle += (d.target - d.angle) * Math.min(1, dt * 2.4); d.pivot.rotation.y = d.yawClosed + d.sign * d.angle; if (Math.abs(d.angle - before) > 0.0005) W.shadowFrames = Math.max(W.shadowFrames, 2); }
     EXT.visible = W.floor === 0 && s.camZ > 0.5; if (EXT.visible) W.extRain(dt, s.reduced ? 0.15 : 1);
-    for (const k in W.rooms) { const R = W.rooms[k], A = s.rooms[k]; if (!A) continue; R.fx(dt, A); if (R.tv) R.tv(A);
+    for (const k in W.rooms) { const R = W.rooms[k], A = s.rooms[k]; if (!R.g.visible && performance.now() - R.born > 700) R.g.visible = true; if (!A) continue; R.fx(dt, A); if (R.tv) R.tv(A);
       if (R.npcs && !s.reduced) for (const q of R.npcs) q.sp.scale.y = q.h * (1 + 0.012 * Math.sin(A.t * 1.3 + q.ph) + A.bass * 0.01);
       if (R.anim) { const a = R.anim; a.t += dt * (s.reduced ? 0.3 : 1); stepSheet(a.mat.map, a.anim, a.t); } if (s.zone !== R.index) { W.gain.spot = 1; W.gain.pts[0] = W.gain.pts[1] = W.gain.pts[2] = 1; } }
     // each door's light strip glows in its room's colour; the door you are overhearing pulses with that song

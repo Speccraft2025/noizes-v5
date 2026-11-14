@@ -23,13 +23,19 @@
   if (!saved || typeof saved !== 'object') saved = {};
   let lyricsOn = saved.lyrics !== false;
   let lowPower = QS.get('quality') === 'low' || saved.low_power === true;
+  let wakeWanted = false, wakeLock = null, wakeBusy = false; // set up with the other settings below
   let reduced = saved.reduced != null ? !!saved.reduced : !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   let auto = QS.get('auto') === '0' ? false : saved.auto !== false;
   const seen = new Set(saved.tips || []), found = new Set(saved.eggs || []);
   let lastSave = '';
+  // Saved: exact positions, where you are (route), whether the song was playing, the tour, and settings.
+  // Written every 3 s, on hide, on pagehide and on every arrival — so a lock screen, tab kill or reload resumes exactly.
   function persist() {
     if (!engine) return;
-    const value = JSON.stringify({ kind: 'tape-rooms', positions: engine.positions(), volume: engine.master, reduced, auto, tour_at: tourAt, lyrics: lyricsOn, last_room: isRoom(loc) ? loc : null, tips: [...seen], eggs: [...found], audio_path: engine.graph() ? 'webaudio' : 'element' });
+    engine.snapshot();
+    const here = move ? move.to : loc, d = isRoom(here) && ROOMS[here] ? engine.deck(ROOMS[here].track) : null;
+    const route = started ? { loc: here, floor: lift ? lift.to : floor } : saved.route || null;
+    const value = JSON.stringify({ kind: 'tape-rooms', route, playing: !!(d && !d.userPaused && !d.ended), low_power: lowPower, wake: wakeWanted, positions: engine.positions(), volume: engine.master, reduced, auto, tour_at: tourAt, lyrics: lyricsOn, last_room: isRoom(loc) ? loc : null, tips: [...seen], eggs: [...found], audio_path: engine.graph() ? 'webaudio' : 'element' });
     if (value === lastSave) return; lastSave = value;
     try { if (window.parent && window.parent !== window) window.parent.postMessage({ type: 'noizes:storage:set', key: CFG.resumeKey, value }, '*'); } catch (e) {}
     try { localStorage.setItem(CFG.resumeKey, value); } catch (e) {}
@@ -57,18 +63,20 @@
   $('simple-back').addEventListener('click', () => { document.querySelectorAll('#simple-list audio').forEach((a) => a.pause()); document.body.classList.remove('simple'); simpleMode = false; });
 
   /* ---------- scene ---------- */
-  let renderer, scene, camera, W, matte = null, post = null, prBase = 1, prScale = 1, tier = 0, FRAMES = [];
+  let renderer, scene, camera, W, matte = null, post = null, postOpts = null, postOK = true, prBase = 1, prScale = 1, tier = 0, FRAMES = [];
   try {
     const canvas = $('scene'), coarse = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
     renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
-    prBase = Math.min(window.devicePixelRatio || 1, 1.5); renderer.setPixelRatio(prBase);
+    // pixel ratio capped: 1.25 on touch devices (an iPhone's 3× would be ~6× the fill cost), 1.5 elsewhere
+    prBase = Math.min(window.devicePixelRatio || 1, coarse ? 1.25 : 1.5); renderer.setPixelRatio(prBase); renderer.info.autoReset = false;
     renderer.shadowMap.enabled = !coarse;
-    if (QS.get('post') !== '0') post = createPost(renderer, { samples: coarse ? 0 : 4 });
+    postOpts = { samples: coarse ? 0 : 4 }; postOK = QS.get('post') !== '0';
+    if (postOK && !lowPower) post = createPost(renderer, postOpts);
     renderer.toneMapping = post ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
     scene = new THREE.Scene(); scene.fog = new THREE.FogExp2(0x05070e, 0.026); scene.background = new THREE.Color(0x030409);
     scene.environment = buildEnvironment(renderer); scene.environmentIntensity = 0.4;
     camera = new THREE.PerspectiveCamera(58, 1, 0.08, 400); camera.rotation.order = 'YXZ';
-    W = buildWorld(scene, buildTextures(), { shadowSize: coarse ? 0 : 1024, env: scene.environment, coolEnv: buildEnvironment(renderer, true), floors: FLOORS, tall: window.innerWidth < window.innerHeight });
+    W = buildWorld(scene, buildTextures(), { renderer, camera, shadowSize: coarse ? 0 : 1024, env: scene.environment, coolEnv: buildEnvironment(renderer, true), floors: FLOORS, tall: window.innerWidth < window.innerHeight });
     FRAMES = (CFG.images || []).map((f) => {
       const img = new Image(), t = new THREE.Texture(img); t.colorSpace = THREE.SRGBColorSpace; if (f.anim) t.repeat.set(1 / f.anim.cols, 1 / f.anim.rows);
       img.onload = () => { t.needsUpdate = true; }; img.src = f.src; return { tex: t, anim: f.anim || null };
@@ -122,6 +130,14 @@
     queue = steps; autoDelay = -1; if (!move && !lift) next();
   }
   function go(i) { manual(); travel(i); }
+  // Put the listener somewhere directly (restore after a reload): no walk, no lift, nothing half-finished.
+  function placeAt(where, f) {
+    queue = []; move = null; lift = null; fade.style.opacity = '0'; $('floor-card').hidden = true; toured = true; autoDelay = -1;
+    setFloor(f); for (const k in W.rooms) if (+k !== where) W.hideRoom(+k);
+    if (isRoom(where)) { showRoom(where); const r = ROOMS[where]; engine.arrive(r.track); engine.setRoom(r.track, r.def.wet, r.def.tone); }
+    loc = where; camera.position.copy(station(where).pos); const a = stationAngles(where); yaw = a.yaw; pitch = a.pitch; lookYaw = lookPitch = 0;
+    for (const d of W.doors) d.angle = d.target; W.revealDoors(true); persist(); render(); announce();
+  }
   function toFloor(f) { if (!started || overlay) return; const cur = move ? move.to : loc; queue = cur === 'outside' ? ['hall', { floor: f }] : isRoom(cur) ? ['hall', { floor: f }] : [{ floor: f }]; autoDelay = -1; if (!move && !lift) next(); }
   function next() {
     while (queue.length) {
@@ -208,7 +224,7 @@
     if (slot != null) { const on = () => { hoverDoor = slot; }, off = () => { if (hoverDoor === slot) hoverDoor = -1; }; b.addEventListener('pointerenter', on); b.addEventListener('pointerleave', off); b.addEventListener('focus', on); b.addEventListener('blur', off); }
     $('labels').appendChild(b); labels[key] = b; return b;
   }
-  const setLabel = (key, a, b, c) => { const el = labels[key]; el.children[0].textContent = a; el.children[1].textContent = b; el.children[2].textContent = c; };
+  const setLabel = (key, a, b, c) => { const el = labels[key]; el._hw = 0; el.children[0].textContent = a; el.children[1].textContent = b; el.children[2].textContent = c; };
   makeLabel('front', () => travel('hall')); setLabel('front', 'Enter', 'Front door', '');
   makeLabel('lift', () => { manual(); openLift(); });
   for (let k = 0; k < PER; k++) { makeLabel('d' + k, () => { const ri = floor * PER + k; if (ri < NR) go(ri); }, k).style.setProperty('--i', k); anchors['d' + k] = V(slotGeo(k).label); }
@@ -235,6 +251,32 @@
   $('back-btn').addEventListener('click', () => { manual(); back(); });
   const setReduced = (v) => { reduced = !!v; $('reduce-a').checked = reduced; $('reduce-b').checked = reduced; document.body.classList.toggle('reduce-motion', reduced); persist(); };
   $('reduce-a').addEventListener('change', (e) => setReduced(e.target.checked)); $('reduce-b').addEventListener('change', (e) => setReduced(e.target.checked)); setReduced(reduced); $('auto-box').checked = auto;
+  /* ---------- low-power mode, screen wake lock ---------- */
+  $('low-box').checked = lowPower;
+  function applyPower() {
+    document.body.classList.toggle('low-power', lowPower);
+    if (lowPower) { if (post) { post.dispose(); post = null; renderer.toneMapping = THREE.ACESFilmicToneMapping; } }
+    else if (!post && tier < 2 && postOK) { post = createPost(renderer, postOpts); renderer.toneMapping = post ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping; }
+    for (const k in W.rooms) if (W.rooms[k].npcs) W.rooms[k].npcs.forEach((q) => { q.sp.visible = !lowPower; });
+    resize();
+  }
+  $('low-box').addEventListener('change', (e) => { lowPower = e.target.checked; applyPower(); persist(); });
+  const WAKE = !!(navigator.wakeLock && navigator.wakeLock.request);
+  wakeWanted = WAKE && saved.wake === true;
+  $('wake-box').checked = wakeWanted;
+  if (!WAKE) { $('wake-box').disabled = true; $('wake-note').textContent = 'Not available in this browser, so the device’s own auto-lock setting applies.'; }
+  const listening = () => { if (!started || move || lift || !isRoom(loc)) return false; const d = engine.deck(trackOf(loc)); return !!d && !d.userPaused && !d.ended; };
+  async function syncWake() {
+    if (!WAKE || wakeBusy) return; const want = wakeWanted && !document.hidden && listening();
+    if (want && !wakeLock) {
+      wakeBusy = true;
+      try { const l = await navigator.wakeLock.request('screen'); wakeLock = l; l.addEventListener('release', () => { if (wakeLock === l) wakeLock = null; }); $('wake-note').textContent = 'On: the screen stays awake while a track plays. Uses more battery.'; }
+      catch (e) { $('wake-note').textContent = 'The browser declined (' + (e && e.name === 'NotAllowedError' ? 'not allowed here — for example inside an embedded viewer or in battery saver' : (e && e.message) || 'unknown') + '). The device’s auto-lock applies.'; }
+      wakeBusy = false; if (!(wakeWanted && !document.hidden && listening()) && wakeLock) syncWake();
+    } else if (!want && wakeLock) { const l = wakeLock; wakeLock = null; l.release().catch(() => {}); }
+  }
+  $('wake-box').addEventListener('change', (e) => { wakeWanted = e.target.checked; if (!wakeWanted) $('wake-note').textContent = 'Stops the screen dimming while a track plays. Uses more battery. Lets go when you pause, leave the room or switch apps.'; syncWake(); persist(); }); // the change is the user gesture
+
   $('play-btn').addEventListener('click', () => { if (isRoom(loc)) engine.toggle(trackOf(loc)); });
   $('replay-btn').addEventListener('click', () => { if (isRoom(loc)) engine.replay(trackOf(loc)); });
   const fill = (el) => el.style.setProperty('--p', (el.max > 0 ? el.value / el.max * 100 : 0) + '%');
@@ -252,6 +294,22 @@
     const m = $('mascot'), f = CFG.mascot.frames || 1; m.replaceChildren();
     if (f > 1) { const d = document.createElement('div'); d.className = 'mascot-sheet'; d.style.cssText = `width:100%;height:100%;background:url(${CFG.mascot.src}) 0 0/${f * 100}% 100% no-repeat;image-rendering:pixelated;--f:${f};animation:mascot ${(f / (CFG.mascot.fps || 4)).toFixed(2)}s steps(${f - 1}) infinite alternate`; m.appendChild(d); }
     else { const img = new Image(); img.alt = ''; img.src = CFG.mascot.src; m.appendChild(img); }
+  }
+  // Coming back (reload, tab killed in the background, opened again later): offer to pick up exactly where you were.
+  const R0 = saved.route;
+  const canResume = R0 && ((typeof R0.loc === 'number' && playable(R0.loc)) || (R0.loc === 'hall' && R0.floor >= 0 && R0.floor < FLOORS));
+  if (canResume && !QS.has('view')) {
+    const b = $('resume-start');
+    if (typeof R0.loc === 'number') { const r = ROOMS[R0.loc], t = TRACKS[r.track], p = (saved.positions || {})[t.key] || 0; b.textContent = 'Resume ' + two(r.n) + '—' + t.title.toUpperCase() + (p > 1 ? ' at ' + fmt(p) : ''); }
+    else b.textContent = 'Resume in the corridor, floor ' + (R0.floor + 1);
+    b.hidden = false;
+    b.addEventListener('click', () => {
+      if (started) return; engine.unlock(); started = true; document.body.classList.add('started');
+      placeAt(R0.loc, typeof R0.loc === 'number' ? ROOMS[R0.loc].floor : R0.floor);
+      if (typeof R0.loc === 'number' && saved.playing === false) engine.deck(ROOMS[R0.loc].track).userPaused = true;
+      setAuto(!!saved.auto); if (auto && isRoom(loc)) tourAt = loc; coach();
+      $('back-btn').focus({ preventScroll: true });
+    });
   }
   if (CFG.release.artist) { $('start-artist').textContent = CFG.release.artist; $('start-artist').hidden = false; }
   $('enter-btn').addEventListener('click', () => {
@@ -294,7 +352,7 @@
       $('seek').max = Math.floor(t.duration); $('lyrics-btn').hidden = !(t.lyrics && t.lyrics.length); $('lyrics-btn').setAttribute('aria-pressed', String(lyricsOn)); $('note-btn').hidden = !(NOTES[loc] && NOTES[loc].text); $('video-btn').hidden = !t.screen;
     }
     if (inRoom) { const hh = $('hud').offsetHeight; if (hh && hh !== hudH) { hudH = hh; document.documentElement.style.setProperty('--hud-h', hh + 'px'); } }
-    lyricLine = -2; showLyrics(inRoom && lyricsOn ? trackOf(loc) : -1);
+    lyricLine = -2; showLyrics(inRoom && lyricsOn ? trackOf(loc) : -1); syncWake();
     document.querySelectorAll('#track-list button').forEach((b) => {
       const k = +b.dataset.i, r = ROOMS[k], d = r.open ? engine.deck(r.track) : null, here = loc === k && !move;
       b.classList.toggle('here', here); b.querySelector('em').textContent = !r.open ? 'Sealed — audio not supplied' : r.name + (here ? ' · you are here' : d.P > 1 ? ' · resumes at ' + fmt(d.P) : '');
@@ -414,7 +472,7 @@
   /* ---------- frame ---------- */
   let baseFov = 58;
   function resize() {
-    const w = window.innerWidth, h = window.innerHeight; renderer.setPixelRatio(prBase * prScale); renderer.setSize(w, h, false);
+    const w = window.innerWidth, h = window.innerHeight; renderer.setPixelRatio(prBase * (lowPower ? Math.min(prScale, 0.62) : prScale)); for (const k in labels) labels[k]._hw = 0; renderer.setSize(w, h, false);
     if (post) { const b = renderer.getDrawingBufferSize(new THREE.Vector2()); post.setSize(b.x, b.y); }
     camera.aspect = w / h; baseFov = w / h < 0.8 ? 75 : w / h < 1.2 ? 67 : 58; camera.fov = baseFov; camera.updateProjectionMatrix();
   }
@@ -438,7 +496,7 @@
     }
     return A;
   }
-  let last = performance.now(), hudTick = 0, saveTick = 0;
+  let last = performance.now(), hudTick = 0, saveTick = 0, stallT = 0;
 
   // If the device cannot hold the frame rate, step the finish down rather than stutter: resolution, then the glow and grade pass, then resolution again.
   let perfN = 0, perfSum = 0; const fixedTier = QS.get('tier') != null || QS.get('view') != null;
@@ -447,10 +505,26 @@
     if (tier === 1) prScale = 0.8; else if (tier === 2) { if (post) { post.dispose(); post = null; renderer.toneMapping = THREE.ACESFilmicToneMapping; } } else prScale = 0.62;
     resize();
   }
+  // Exactly one animation loop. It stops while the page is hidden (nothing is drawn that nobody sees) and is restarted
+  // by visibilitychange/pageshow; the guard makes a second start a no-op, so loops can never stack up.
+  let rafId = 0, loops = 0;
+  function startLoop() { if (rafId || document.hidden) return; loops++; last = performance.now(); rafId = requestAnimationFrame(frame); }
   function frame(now) {
-    requestAnimationFrame(frame); const raw = (now - last) / 1000, dt = Math.min(0.1, raw); last = now;
-    if (started && !fixedTier && !document.hidden && raw < 0.25 && tier < 3) { perfSum += raw; if (++perfN >= 90) { if (perfSum / perfN > 0.0235) stepDown(); perfN = 0; perfSum = 0; } }
-    tick(dt);
+    rafId = 0; if (document.hidden) return; rafId = requestAnimationFrame(frame);
+    if (lowPower && now - last < 30) return; // ~30 fps in low-power mode
+    const raw = (now - last) / 1000, dt = Math.min(0.1, raw); last = now;
+    if (started && !fixedTier && !lowPower && raw < 0.25 && tier < 3) { perfSum += raw; if (++perfN >= 90) { if (perfSum / perfN > 0.0235) stepDown(); perfN = 0; perfSum = 0; } }
+    const t0 = performance.now(); tick(dt); if (perfEl) perfFrame(raw, performance.now() - t0);
+  }
+  /* ---------- developer performance HUD: ?perf=1 (off by default, in every build) ---------- */
+  const perfEl = QS.get('perf') === '1' ? document.body.appendChild(Object.assign(document.createElement('pre'), { id: 'perf' })) : null;
+  let pf = { n: 0, t: 0, cpu: 0, worst: 0, objs: 0, objT: 9 };
+  function perfFrame(raw, cpu) {
+    pf.n++; pf.t += raw; pf.cpu += cpu; pf.worst = Math.max(pf.worst, raw); pf.objT += raw;
+    if (pf.objT > 1) { pf.objT = 0; let n = 0; scene.traverseVisible((o) => { if (o.isMesh || o.isSprite || o.isLine || o.isPoints) n++; }); pf.objs = n; }
+    if (pf.t < 0.5) return; const i = renderer.info;
+    perfEl.textContent = `FPS ${(pf.n / pf.t).toFixed(0)}  worst ${(pf.worst * 1000).toFixed(0)} ms\nCPU/frame ${(pf.cpu / pf.n).toFixed(2)} ms\nDPR ${renderer.getPixelRatio().toFixed(2)}  tier ${tier}${lowPower ? '  LOW-POWER' : ''}${post ? '  post' : ''}\ndraw calls ${i.render.calls}  tris ${i.render.triangles}\nscene: ${typeof loc === 'number' ? 'room ' + two(ROOMS[loc].n) : loc}  objects ${pf.objs}  rooms alive ${Object.keys(W.rooms).length}\ngeo ${i.memory.geometries}  tex ${i.memory.textures}  programs ${i.programs.length}\naudio playing ${engine.decks.filter((d) => !d.el.paused).length}  loops ${loops}`;
+    pf = { n: 0, t: 0, cpu: 0, worst: 0, objs: pf.objs, objT: pf.objT };
   }
   let idleT = 0; const wake = () => { idleT = 0; if (document.body.classList.contains('idle')) document.body.classList.remove('idle'); };
   for (const ev of ['pointerdown', 'pointermove', 'keydown', 'focusin', 'touchstart']) window.addEventListener(ev, wake, { passive: true });
@@ -517,6 +591,7 @@
     const here = isRoom(loc) && !move ? HEAR[trackOf(loc)] : null;
     if (post) post.uniforms.uBloom.value = 0.1 + (here && here.on ? here.bass * (reduced ? 0.015 : 0.06) : 0);
     const fov = baseFov - (here && here.on && !reduced ? here.kick * 0.55 : 0); if (Math.abs(fov - camera.fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
+    renderer.info.reset();
     if (post) post.render(scene, camera, clock, reduced); else { renderer.setRenderTarget(null); renderer.render(scene, camera); }
 
     // door labels follow their doors
@@ -526,9 +601,10 @@
       let vis = false;
       if (show) { proj.copy(anchors[key]).project(camera); if (proj.z < 1 && Math.abs(proj.x) < 1.25) vis = true; }
       if (vis) { // keep labels from sitting on top of each other
-        const hw = el.offsetWidth / 2 || 60, hh = el.offsetHeight / 2 || 24; let x = clamp((proj.x * 0.5 + 0.5) * w, hw + 8, w - hw - 8), y = clamp((-proj.y * 0.5 + 0.5) * h, 70, h - 150);
+        if (!el._hw) { el._hw = el.offsetWidth / 2 || 60; el._hh = el.offsetHeight / 2 || 24; } // measured once per text change, not every frame
+        const hw = el._hw, hh = el._hh; let x = clamp((proj.x * 0.5 + 0.5) * w, hw + 8, w - hw - 8), y = clamp((-proj.y * 0.5 + 0.5) * h, 70, h - 150);
         for (const o of placed) if (Math.abs(o.x - x) < o.hw + hw + 6 && Math.abs(o.y - y) < o.hh + hh + 6) y = o.y + o.hh + hh + 8;
-        placed.push({ x, y, hw, hh }); el.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) translate(-50%,-50%)';
+        placed.push({ x, y, hw, hh }); if (Math.abs(x - (el._x || -1e4)) > 0.4 || Math.abs(y - (el._y || -1e4)) > 0.4) { el._x = x; el._y = y; el.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) translate(-50%,-50%)'; }
       }
       if (el.dataset.vis !== String(vis)) { el.dataset.vis = String(vis); el.classList.toggle('on', vis); el.tabIndex = vis ? 0 : -1; el.setAttribute('aria-hidden', String(!vis)); }
     }
@@ -545,6 +621,8 @@
     hudTick += dt; saveTick += dt;
     if (hudTick > 0.25) {
       hudTick = 0;
+      stallT = started && !overlay && engine.stalled() ? stallT + 0.25 : 0;
+      const showChip = stallT > 1.2; if ($('resume-chip').hidden === showChip) $('resume-chip').hidden = !showChip;
       if (!move && isRoom(loc) && !seeking) { const d = engine.deck(trackOf(loc)), t = d.pendingSeek != null ? d.pendingSeek : d.el.currentTime; $('seek').value = Math.floor(t); fill($('seek')); $('time').textContent = fmt(t) + ' / ' + fmt(TRACKS[trackOf(loc)].duration); }
     }
     if (!move && !lift) updateLyrics();
@@ -553,14 +631,24 @@
   // In the corridor the door you point at, tab to, or face is the one you overhear.
   // In the corridor you overhear only a door you deliberately point at or tab to — never one you merely face.
   function focusDoor() { return hoverDoor >= 0 && playable(floor * PER + hoverDoor) ? hoverDoor : -1; }
-  window.addEventListener('pagehide', persist);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) persist(); });
+  /* ---------- page lifecycle ----------
+     hidden: save everything, stop drawing, let go of the wake lock. Audio is NOT paused by us: if the platform lets the
+     song keep playing behind the lock screen, it does; if it suspends it, we notice on return and offer Resume.
+     visible / pageshow (incl. back-forward cache): restart the one loop, re-take the wake lock, check for a stalled song. */
+  window.addEventListener('pagehide', () => { persist(); if (wakeLock) { const l = wakeLock; wakeLock = null; l.release().catch(() => {}); } });
+  window.addEventListener('pageshow', (e) => { if (e.persisted) { startLoop(); stallT = 0; syncWake(); } });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { persist(); return; }
+    last = performance.now(); startLoop(); stallT = 0; syncWake();
+  });
+  $('resume-chip').addEventListener('click', () => { engine.resume().then((ok) => { if (ok) { $('resume-chip').hidden = true; stallT = 0; } }); });
 
   setFloor(0);
   // test hooks: advance the experience in fixed steps (used when the page is throttled or headless), and look inside
   window.__nz = window.__house = {
     engine, scene, renderer, world: W, camera, travel, toFloor, setAuto, openEgg, go, manual, resumeTour, nextTrack, act,
     state: () => ({ loc, floor, tourAt, guide: $('guide').hidden ? null : $('guide-text').textContent, moving: !!move, to: move && move.to, queue: queue.slice(), lift: !!lift, auto, tier, overlay, rooms: Object.keys(W.rooms), wish: engine.wish, playing: engine.decks.map((d) => !d.el.paused), gains: engine.decks.map((d) => +d.cur.toFixed(3)), times: engine.decks.map((d) => +d.el.currentTime.toFixed(2)), P: engine.decks.map((d) => +d.P.toFixed(2)), graph: engine.graph() }),
+    placeAt, persist, saved: () => JSON.parse(localStorage.getItem(CFG.resumeKey) || 'null'), loops: () => loops, stalled: () => engine.stalled(), power: (v) => { lowPower = !!v; applyPower(); },
     setLyrics: (ti, lines) => { TRACKS[ti].lyrics = lines; render(); },
     step: (seconds) => { for (let i = 0, n = Math.round(seconds * 30); i < n; i++) tick(1 / 30); },
     look: (y, p) => { lookYaw = y; lookPitch = p || 0; },
@@ -577,5 +665,6 @@
     for (let i = 0; i < 90; i++) tick(1 / 30);
     if (QS.get('ui') === '0' || QS.get('plate') === '1') document.body.classList.add('bare');
   }
-  render(); requestAnimationFrame(frame);
+  if (lowPower) applyPower();
+  render(); startLoop();
 })();

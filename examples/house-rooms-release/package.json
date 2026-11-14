@@ -10,6 +10,8 @@
     "validate:production": "node scripts/validate.mjs --production",
     "serve": "node scripts/serve.mjs",
     "test": "node --test --test-reporter=spec \"test/*.test.mjs\"",
-    "lyrics:sync": "node scripts/lyrics-sync.mjs"
+    "lyrics:sync": "node scripts/lyrics-sync.mjs",
+    "check:runtime": "node scripts/check-runtime.mjs",
+    "check": "npm test && npm run build && npm run validate && npm run check:runtime"
   }
 }

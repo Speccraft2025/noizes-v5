@@ -85,7 +85,8 @@ if (cover) {
 // --- runtime config ---
 const read = (f) => readFile(join(ROOT, 'src', f), 'utf8');
 const intro = await read('intro.js');
-const runtime = (await Promise.all(['textures.js', 'world.js', 'post.js', 'matte.js', 'audio.js', 'app.js'].map(read))).join('\n');
+// selftest.js (driven by npm run check:runtime) ships in development builds only
+const runtime = (await Promise.all(['textures.js', 'world.js', 'post.js', 'matte.js', 'audio.js', 'app.js', ...(MODE === 'production' ? [] : ['selftest.js'])].map(read))).join('\n');
 const resumeKey = `nz-release-resume:${cfg.release_id}:${cfg.edition_id}:${cfg.copy_id}`;
 // the splash shows the supplied cover full screen
 const coverData = cover ? await tmpJpg(['-i', join(ROOT, cover.source), '-vf', "scale='min(1400,iw)':-2", '-q:v', '4']) : null;

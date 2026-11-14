@@ -246,3 +246,8 @@ body.reduce-motion .mascot-sheet { animation: none !important; }
 /* door labels arrive in the same order as the door numbers light */
 .door-label.on { transition-delay: calc(var(--i, 0) * 110ms); }
 body.reduce-motion .door-label.on { transition-delay: 0s; }
+
+.fine-note { margin: 0 0 4px 25px; font-size: 12px; line-height: 1.45; color: var(--dim); }
+#resume-chip { position: fixed; left: 50%; top: calc(max(18px, env(safe-area-inset-top)) + 56px); transform: translateX(-50%); z-index: 8; min-height: 48px; padding: 0 22px; background: var(--brass); color: #120c04; font-size: 12px; letter-spacing: .2em; text-transform: uppercase; font-weight: 700; box-shadow: 0 12px 40px rgba(0,0,0,.6); }
+#resume-chip[hidden] { display: none; }
+#perf { position: fixed; right: 8px; top: calc(env(safe-area-inset-top) + 60px); z-index: 40; margin: 0; padding: 8px 10px; font: 11px/1.45 var(--mono); color: #b8ffb0; background: rgba(0,0,0,.78); pointer-events: none; white-space: pre; }

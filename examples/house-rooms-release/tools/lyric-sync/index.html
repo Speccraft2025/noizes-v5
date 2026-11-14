@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en" data-tool="lyric-sync">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lyric sync — BLACK TAPES—</title>
+<style>
+:root { --bg: #07080c; --panel: #0e1016; --line: #222532; --ink: #eee6d8; --dim: #9a958c; --brass: #d0a45e; --ok: #7fd49a; --bad: #ff7a6a; --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace; --sans: "Avenir Next", "Helvetica Neue", system-ui, sans-serif; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 var(--sans); }
+header, .bar, main { max-width: 980px; margin: 0 auto; padding: 0 20px; }
+header { padding-top: 22px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; }
+h1 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: .01em; }
+.meta { color: var(--dim); font-size: 13px; }
+.tag { font: 11px var(--mono); letter-spacing: .06em; text-transform: uppercase; padding: 3px 7px; border: 1px solid var(--line); color: var(--dim); }
+#status { margin-left: auto; font: 12px var(--mono); padding: 5px 10px; border: 1px solid var(--line); }
+#status.saved { color: var(--ok); border-color: rgba(127,212,154,.5); }
+#status.dirty { color: var(--brass); border-color: rgba(208,164,94,.5); }
+#status.error { color: var(--bad); border-color: rgba(255,122,106,.6); }
+.bar { position: sticky; top: 0; z-index: 2; background: linear-gradient(var(--bg) 85%, rgba(7,8,12,0)); padding-top: 14px; padding-bottom: 14px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+button, select { font: 600 12px var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--ink); background: var(--panel); border: 1px solid var(--line); min-height: 38px; padding: 0 12px; cursor: pointer; }
+button:hover { border-color: var(--brass); }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+button.primary { background: var(--brass); color: #120c04; border-color: var(--brass); }
+button kbd { font: 10px var(--mono); opacity: .7; margin-left: 6px; text-transform: none; }
+#time { font: 14px var(--mono); min-width: 150px; }
+#seek { flex: 1 1 260px; accent-color: var(--brass); }
+.tap { margin-top: 10px; padding: 14px 16px; border: 1px dashed var(--line); display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; }
+.tap strong { font-size: 18px; }
+#next-text { color: var(--brass); font-weight: 700; }
+#report { margin: 10px 0 0; font-size: 13px; color: var(--dim); }
+#report .err { color: var(--bad); } #report .warn { color: var(--brass); }
+ol { list-style: none; margin: 8px 0 60px; padding: 0; }
+li { display: grid; grid-template-columns: 40px 118px 1fr; gap: 12px; align-items: center; padding: 6px 8px; border-bottom: 1px solid #15171f; cursor: pointer; }
+li .n { font: 12px var(--mono); color: var(--dim); }
+li input { width: 100%; font: 13px var(--mono); color: var(--ink); background: transparent; border: 1px solid transparent; padding: 4px 6px; }
+li input:hover { border-color: var(--line); }
+li.timed .txt { color: var(--ink); } li:not(.timed) .txt { color: var(--dim); }
+li.cursor { background: rgba(208,164,94,.12); box-shadow: inset 3px 0 0 var(--brass); }
+li.playing .txt { color: #fff; font-weight: 700; }
+li.bad input { border-color: var(--bad); color: var(--bad); }
+.help { color: var(--dim); font-size: 13px; margin: 0 0 6px; }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">Lyric sync</h1>
+  <span class="tag">creator tool · local only · not shipped</span>
+  <span id="meta" class="meta"></span>
+  <span id="status" role="status" aria-live="polite">Loading…</span>
+</header>
+<section class="bar" aria-label="Transport and tapping">
+  <div class="row">
+    <button id="play" type="button" class="primary">Play<kbd>P</kbd></button>
+    <button id="back5" type="button" aria-label="Back 5 seconds">−5 s<kbd>←</kbd></button>
+    <button id="fwd5" type="button" aria-label="Forward 5 seconds">+5 s<kbd>→</kbd></button>
+    <span id="time" aria-live="off">0:00.00 / 0:00.00</span>
+    <input id="seek" type="range" min="0" max="1000" value="0" step="1" aria-label="Seek">
+    <label class="meta">Speed <select id="rate" aria-label="Playback speed"><option value="1">1×</option><option value="0.85">0.85×</option><option value="0.7">0.7×</option><option value="0.5">0.5×</option></select></label>
+  </div>
+  <div class="tap">
+    <strong>Space</strong><span>stamps the start of:</span><span id="next-text">—</span>
+    <span class="row" style="margin-left:auto">
+      <button id="undo" type="button">Undo tap<kbd>⌫</kbd></button>
+      <button id="replay" type="button">Replay line<kbd>R</kbd></button>
+      <button id="save" type="button" class="primary">Save<kbd>⌘S</kbd></button>
+      <button id="export" type="button">Export JSON</button>
+      <button id="export-lrc" type="button">Export LRC</button>
+    </span>
+  </div>
+  <p id="report" aria-live="polite"></p>
+</section>
+<main>
+  <p class="help">Start playback, then press <b>Space</b> exactly as each line begins. Space while paused starts playback instead of stamping. Click a line to move the cursor there; edit a time to correct it (m:ss.cc). Lyric text comes only from the supplied text file and cannot be edited here.</p>
+  <ol id="lines" aria-label="Lyric lines and their timestamps"></ol>
+</main>
+<audio id="audio" preload="auto" src="/audio"></audio>
+<script type="module" src="/editor.js"></script>
+</body>
+</html>

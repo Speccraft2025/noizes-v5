@@ -11,6 +11,7 @@ import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { resolveManifest, TRACK_COUNT } from './lib/manifest.mjs';
+import { parseLyricText, validateSync } from './lib/lyrics.mjs';
 const ROOT = fileURLToPath(new URL('..', import.meta.url)).replace(/\/$/, ''), STUDIO = join(ROOT, '..', '..', 'studio');
 const PRODUCTION = process.argv.includes('--production');
 const LAST = join(ROOT, 'build', 'last-build.json');
@@ -42,6 +43,19 @@ for (const t of manifest.tracks) {
   if (!prepared.resources.some((r) => r.path === comp.path && /^audio\//.test(r.mime))) errors.push(`${t.title}: viewer would not receive ${comp.path}`);
   if (!prepared.html.includes(`"${comp.path}"`)) errors.push(`${t.title}: experience does not reference ${comp.path}`);
   console.log(`TRACK ${String(t.track_number).padStart(2, '0')} ${t.title} · ${(t.duration_ms / 1000).toFixed(1)}s · ${comp.path} · identical to source`);
+}
+// lyric sync files: every declared sync is valid against the current text and the real duration; production needs every line timed
+for (const slot of M.playable) {
+  if (!slot.lyrics || !existsSync(join(ROOT, slot.lyrics.source)) || !existsSync(join(ROOT, slot.lyrics.sync))) continue;
+  const t = manifest.tracks.find((q) => q.track_number === slot.number), lines = parseLyricText(await readFile(join(ROOT, slot.lyrics.source), 'utf8'));
+  let sync; try { sync = JSON.parse(await readFile(join(ROOT, slot.lyrics.sync), 'utf8')); } catch (e) { errors.push(`track ${slot.number}: ${slot.lyrics.sync} is not valid JSON`); continue; }
+  const v = validateSync(sync, { duration: t ? t.duration_ms / 1000 : undefined, lines });
+  if (!v.ok) errors.push(...v.errors.map((e) => `track ${slot.number} lyrics: ${e}`));
+  else if (!v.complete) notes.push(`track ${slot.number} lyrics: ${v.synced} of ${v.total} lines timed`);
+  if (PRODUCTION && !v.complete) errors.push(`production: track ${slot.number} lyrics are not fully synced (${v.synced}/${v.total})`);
+  const comp = manifest.components.find((c) => c.type === 'lyrics' && c.track_id === (t && t.track_id));
+  if (!comp) errors.push(`track ${slot.number}: synced lyrics are declared but not packaged — rebuild`);
+  else console.log(`LYRICS ${String(slot.number).padStart(2, '0')} ${v.synced}/${v.total} lines timed · ${comp.path}`);
 }
 const html = await zip.file('experience.html').async('string');
 const cfgMatch = html.match(/window\.NZ_CONFIG = (\{.*?\});<\/script>/s), rt = cfgMatch ? JSON.parse(cfgMatch[1]) : null;

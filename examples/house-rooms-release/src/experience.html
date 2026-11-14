@@ -38,6 +38,7 @@
 <p id="floor-card" hidden aria-hidden="true"></p>
 <button id="back-btn" type="button" hidden>Corridor</button>
 
+<section id="lyrics" hidden aria-label="Lyrics"><p class="ly-prev" aria-hidden="true"></p><p class="ly-cur"></p><p class="ly-next" aria-hidden="true"></p></section>
 <section id="hud" hidden aria-label="Now playing">
   <div class="meta"><span id="hud-n"></span><strong id="hud-title"></strong><span id="hud-artist"></span></div>
   <div class="transport">
@@ -45,6 +46,7 @@
     <button id="replay-btn" type="button">Replay</button>
     <button id="note-btn" type="button" hidden>Note</button>
     <button id="video-btn" type="button" hidden>Video</button>
+    <button id="lyrics-btn" type="button" hidden aria-pressed="true" aria-controls="lyrics">Lyrics</button>
     <label class="seek"><span class="sr">Position</span><input id="seek" type="range" min="0" max="100" value="0" step="1"></label>
     <span id="time">0:00 / 0:00</span>
     <label class="vol"><span>Volume</span><input id="volume" type="range" min="0" max="100" value="90" step="1" aria-label="Volume"></label>

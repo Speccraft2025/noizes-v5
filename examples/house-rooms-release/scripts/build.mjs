@@ -9,6 +9,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url)).replace(/\/$/, '');
+import { parseLyricText, validateSync, toRuntime } from './lib/lyrics.mjs';
 import { resolveManifest, assertBuildable, placeGallery, two, TRACK_COUNT, DOORS_PER_FLOOR, FLOORS } from './lib/manifest.mjs';
 const MODE = process.argv.includes('--production') || process.env.NZ_BUILD_MODE === 'production' ? 'production' : 'development';
 const NAME = 'BLACK-TAPES';
@@ -59,7 +60,19 @@ for (const s of M.playable) {
   media.push(row);
   const artist = s.artist || cfg.primary_artist || '';
   tracks.push({ track_id: id, disc_number: 1, track_number: s.number, position: s.number, title: s.title, primary_artist: artist, primary_audio_component: audio.component_id, duration_ms: Math.round(duration * 1000), hidden: false, bonus: false });
-  runtimeTracks.push({ id, n: s.number, room: s.roomIndex, key: `${id}:${audio.sha256.slice(0, 8)}`, screen: s.video || null, title: s.title, artist, src: path, duration: Math.round(duration * 100) / 100, bpm: a.bpm_estimate, onset: a.percussion_onset_s || 0, rises: a.energy_rises.map((r) => r.t), drops: a.energy_drops.map((r) => r.t), energy: a.energy_1s.map((v) => Math.round(v * 100) / 100), lyrics: null });
+  // synced lyrics: the artist's text + the tap-sync file; partial syncs are allowed in development, production needs every line timed
+  let lyrics = null;
+  if (s.lyrics && existsSync(join(ROOT, s.lyrics.source)) && existsSync(join(ROOT, s.lyrics.sync))) {
+    const lines = parseLyricText(await readFile(join(ROOT, s.lyrics.source), 'utf8')), sync = JSON.parse(await readFile(join(ROOT, s.lyrics.sync), 'utf8'));
+    const v = validateSync(sync, { duration, lines });
+    if (!v.ok) { console.error(`track ${two(s.number)}: ${s.lyrics.sync} is invalid:\n  - ${v.errors.join('\n  - ')}`); process.exit(1); }
+    if (MODE === 'production' && !v.complete) { console.error(`track ${two(s.number)}: only ${v.synced} of ${v.total} lyric lines are timed — finish with npm run lyrics:sync -- --track ${two(s.number)}`); process.exit(1); }
+    v.warnings.forEach((w) => console.warn(`warning: track ${two(s.number)} lyrics: ${w}`));
+    lyrics = toRuntime(sync);
+    await put(join(PKG, 'lyrics', `${id}.json`), json({ track_id: id, source: 'tap-synced by the creator (noizes-lyric-sync v1)', complete: v.complete, lines: sync.lines }));
+    await component({ scope: 'track', track_id: id, type: 'lyrics', role: 'synced_lyrics', mime: 'application/json' }, `lyrics/${id}.json`);
+  }
+  runtimeTracks.push({ id, n: s.number, room: s.roomIndex, key: `${id}:${audio.sha256.slice(0, 8)}`, screen: s.video || null, title: s.title, artist, src: path, duration: Math.round(duration * 100) / 100, bpm: a.bpm_estimate, onset: a.percussion_onset_s || 0, rises: a.energy_rises.map((r) => r.t), drops: a.energy_drops.map((r) => r.t), energy: a.energy_1s.map((v) => Math.round(v * 100) / 100), lyrics });
 }
 await put(join(PKG, 'analysis', 'analysis.json'), json(Object.fromEntries(M.playable.map((s, i) => [tracks[i].track_id, { source_file: s.audio.file, room: { floor: s.room.floor, door: s.room.door }, ...analysis[s.audio.file] }]))));
 await component({ scope: 'release', type: 'analysis', role: 'audio_analysis' }, 'analysis/analysis.json');

@@ -21,13 +21,14 @@
   let saved = {};
   try { if (window.NZ_VIEWER_STATE && window.NZ_VIEWER_STATE.resume) saved = window.NZ_VIEWER_STATE.resume; else { const raw = localStorage.getItem(CFG.resumeKey); if (raw) saved = JSON.parse(raw); } } catch (e) { saved = {}; }
   if (!saved || typeof saved !== 'object') saved = {};
+  let lyricsOn = saved.lyrics !== false;
   let reduced = saved.reduced != null ? !!saved.reduced : !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   let auto = QS.get('auto') === '0' ? false : saved.auto !== false;
   const seen = new Set(saved.tips || []), found = new Set(saved.eggs || []);
   let lastSave = '';
   function persist() {
     if (!engine) return;
-    const value = JSON.stringify({ kind: 'tape-rooms', positions: engine.positions(), volume: engine.master, reduced, auto, last_room: isRoom(loc) ? loc : null, tips: [...seen], eggs: [...found], audio_path: engine.graph() ? 'webaudio' : 'element' });
+    const value = JSON.stringify({ kind: 'tape-rooms', positions: engine.positions(), volume: engine.master, reduced, auto, lyrics: lyricsOn, last_room: isRoom(loc) ? loc : null, tips: [...seen], eggs: [...found], audio_path: engine.graph() ? 'webaudio' : 'element' });
     if (value === lastSave) return; lastSave = value;
     try { if (window.parent && window.parent !== window) window.parent.postMessage({ type: 'noizes:storage:set', key: CFG.resumeKey, value }, '*'); } catch (e) {}
     try { localStorage.setItem(CFG.resumeKey, value); } catch (e) {}
@@ -230,6 +231,19 @@
     else text = ROOMS[loc].name + '. Now playing ' + TRACKS[trackOf(loc)].title + '.';
     $('live').textContent = text;
   }
+  /* ---------- lyrics: current line prominent, next queued, previous faded. DOM is touched only when the line changes. ---------- */
+  let hudH = 0, lyricLine = -2, lyricTrack = -1;
+  const lyEl = $('lyrics'), lyP = lyEl.children[0], lyC = lyEl.children[1], lyN = lyEl.children[2];
+  const lineAt = (lines, t) => { let lo = 0, hi = lines.length - 1, r = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (lines[m].t <= t) { r = m; lo = m + 1; } else hi = m - 1; } return r; };
+  function showLyrics(ti) { const L = ti >= 0 && TRACKS[ti].lyrics; lyricTrack = L && L.length ? ti : -1; lyEl.hidden = lyricTrack < 0; }
+  function updateLyrics() {
+    if (lyricTrack < 0) return;
+    const L = TRACKS[lyricTrack].lyrics, d = engine.deck(lyricTrack), t = d.pendingSeek != null ? d.pendingSeek : d.el.currentTime, k = lineAt(L, t + 0.08);
+    if (k === lyricLine) return; lyricLine = k;
+    lyP.textContent = k > 0 ? L[k - 1].text : ''; lyC.textContent = k >= 0 ? L[k].text : ''; lyN.textContent = k + 1 < L.length ? L[k + 1].text : '';
+    if (!reduced) { lyC.classList.remove('fresh'); void lyC.offsetWidth; lyC.classList.add('fresh'); }
+  }
+  $('lyrics-btn').addEventListener('click', () => { lyricsOn = !lyricsOn; persist(); render(); });
   function render() {
     const idle = !move && !lift, inRoom = idle && isRoom(loc);
     document.body.dataset.loc = !idle ? 'moving' : inRoom ? 'room' : loc;
@@ -241,8 +255,10 @@
       const r = ROOMS[loc], t = TRACKS[r.track], d = engine.deck(r.track), paused = d.userPaused || d.ended;
       $('hud-n').textContent = two(r.n) + '—' + r.name + ' · floor ' + (r.floor + 1) + (auto ? ' · tour on' : ''); $('hud-title').textContent = t.title; $('hud-artist').textContent = t.artist || '';
       $('play-btn').textContent = paused ? 'Play' : 'Pause'; $('play-btn').setAttribute('aria-pressed', String(!paused));
-      $('seek').max = Math.floor(t.duration); $('note-btn').hidden = !(NOTES[loc] && NOTES[loc].text); $('video-btn').hidden = !t.screen;
+      $('seek').max = Math.floor(t.duration); $('lyrics-btn').hidden = !(t.lyrics && t.lyrics.length); $('lyrics-btn').setAttribute('aria-pressed', String(lyricsOn)); $('note-btn').hidden = !(NOTES[loc] && NOTES[loc].text); $('video-btn').hidden = !t.screen;
     }
+    if (inRoom) { const hh = $('hud').offsetHeight; if (hh && hh !== hudH) { hudH = hh; document.documentElement.style.setProperty('--hud-h', hh + 'px'); } }
+    lyricLine = -2; showLyrics(inRoom && lyricsOn ? trackOf(loc) : -1);
     document.querySelectorAll('#track-list button').forEach((b) => {
       const k = +b.dataset.i, r = ROOMS[k], d = r.open ? engine.deck(r.track) : null, here = loc === k && !move;
       b.classList.toggle('here', here); b.querySelector('em').textContent = !r.open ? 'Sealed — audio not supplied' : r.name + (here ? ' · you are here' : d.P > 1 ? ' · resumes at ' + fmt(d.P) : '');
@@ -493,6 +509,7 @@
       hudTick = 0;
       if (!move && isRoom(loc) && !seeking) { const d = engine.deck(trackOf(loc)), t = d.pendingSeek != null ? d.pendingSeek : d.el.currentTime; $('seek').value = Math.floor(t); fill($('seek')); $('time').textContent = fmt(t) + ' / ' + fmt(TRACKS[trackOf(loc)].duration); }
     }
+    if (!move && !lift) updateLyrics();
     if (saveTick > 3) { saveTick = 0; persist(); }
   }
   // In the corridor the door you point at, tab to, or face is the one you overhear.
@@ -510,6 +527,7 @@
   window.__nz = window.__house = {
     engine, scene, renderer, travel, toFloor, setAuto, openEgg,
     state: () => ({ loc, floor, moving: !!move, to: move && move.to, queue: queue.slice(), lift: !!lift, auto, tier, overlay, rooms: Object.keys(W.rooms), wish: engine.wish, playing: engine.decks.map((d) => !d.el.paused), gains: engine.decks.map((d) => +d.cur.toFixed(3)), times: engine.decks.map((d) => +d.el.currentTime.toFixed(2)), P: engine.decks.map((d) => +d.P.toFixed(2)), graph: engine.graph() }),
+    setLyrics: (ti, lines) => { TRACKS[ti].lyrics = lines; render(); },
     step: (seconds) => { for (let i = 0, n = Math.round(seconds * 30); i < n; i++) tick(1 / 30); },
     look: (y, p) => { lookYaw = y; lookPitch = p || 0; },
   };

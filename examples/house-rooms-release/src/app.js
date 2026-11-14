@@ -22,6 +22,7 @@
   try { if (window.NZ_VIEWER_STATE && window.NZ_VIEWER_STATE.resume) saved = window.NZ_VIEWER_STATE.resume; else { const raw = localStorage.getItem(CFG.resumeKey); if (raw) saved = JSON.parse(raw); } } catch (e) { saved = {}; }
   if (!saved || typeof saved !== 'object') saved = {};
   let lyricsOn = saved.lyrics !== false;
+  let lowPower = QS.get('quality') === 'low' || saved.low_power === true;
   let reduced = saved.reduced != null ? !!saved.reduced : !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   let auto = QS.get('auto') === '0' ? false : saved.auto !== false;
   const seen = new Set(saved.tips || []), found = new Set(saved.eggs || []);
@@ -63,8 +64,8 @@
     prBase = Math.min(window.devicePixelRatio || 1, 1.5); renderer.setPixelRatio(prBase);
     renderer.shadowMap.enabled = !coarse;
     if (QS.get('post') !== '0') post = createPost(renderer, { samples: coarse ? 0 : 4 });
-    renderer.toneMapping = post ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.2;
-    scene = new THREE.Scene(); scene.fog = new THREE.FogExp2(0x080b18, 0.011); scene.background = new THREE.Color(0x05060c);
+    renderer.toneMapping = post ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+    scene = new THREE.Scene(); scene.fog = new THREE.FogExp2(0x05070e, 0.026); scene.background = new THREE.Color(0x030409);
     scene.environment = buildEnvironment(renderer); scene.environmentIntensity = 0.4;
     camera = new THREE.PerspectiveCamera(58, 1, 0.08, 400); camera.rotation.order = 'YXZ';
     W = buildWorld(scene, buildTextures(), { shadowSize: coarse ? 0 : 1024, env: scene.environment, coolEnv: buildEnvironment(renderer, true), floors: FLOORS, tall: window.innerWidth < window.innerHeight });
@@ -107,7 +108,7 @@
   const stale = {};
   function showRoom(i) {
     delete stale[i]; const r = ROOMS[i], t = TRACKS[r.track], n = NOTES[i];
-    W.showRoom(i, r.slot, { def: r.def, art: r.art != null && FRAMES[r.art] ? FRAMES[r.art] : null, note: n && n.text ? { title: n.title || 'Note from the artist', text: n.text } : null, screen: t.screen ? { title: t.title, label: t.screen.label || 'Watch the video' } : null, egg: !!eggIn(i) });
+    W.showRoom(i, r.slot, { def: r.def, npcs: CFG.npcs && CFG.npcs.room === r.n && !lowPower ? CFG.npcs.max || 3 : 0, art: r.art != null && FRAMES[r.art] ? FRAMES[r.art] : null, note: n && n.text ? { title: n.title || 'Note from the artist', text: n.text } : null, screen: t.screen ? { title: t.title, label: t.screen.label || 'Watch the video' } : null, egg: !!eggIn(i) });
   }
 
   // Getting somewhere is a short list of steps: walk to the corridor, take the lift, walk into a room.
@@ -210,7 +211,7 @@
   const setLabel = (key, a, b, c) => { const el = labels[key]; el.children[0].textContent = a; el.children[1].textContent = b; el.children[2].textContent = c; };
   makeLabel('front', () => travel('hall')); setLabel('front', 'Enter', 'Front door', '');
   makeLabel('lift', () => { manual(); openLift(); });
-  for (let k = 0; k < PER; k++) { makeLabel('d' + k, () => { const ri = floor * PER + k; if (ri < NR) go(ri); }, k); anchors['d' + k] = V(slotGeo(k).label); }
+  for (let k = 0; k < PER; k++) { makeLabel('d' + k, () => { const ri = floor * PER + k; if (ri < NR) go(ri); }, k).style.setProperty('--i', k); anchors['d' + k] = V(slotGeo(k).label); }
   function updateLabels() {
     setLabel('lift', 'Lift', 'Floor ' + (floor + 1) + ' of ' + FLOORS, 'Change floor');
     for (let k = 0; k < PER; k++) { const r = ROOMS[floor * PER + k]; labels['d' + k].dataset.off = r ? '' : '1'; if (r) { setLabel('d' + k, two(r.n), roomTitle(r), r.open ? r.name : DEV ? 'Sealed · development build' : 'Sealed'); labels['d' + k].classList.toggle('sealed', !r.open); } }
@@ -558,7 +559,7 @@
   setFloor(0);
   // test hooks: advance the experience in fixed steps (used when the page is throttled or headless), and look inside
   window.__nz = window.__house = {
-    engine, scene, renderer, travel, toFloor, setAuto, openEgg, go, manual, resumeTour, nextTrack, act,
+    engine, scene, renderer, world: W, camera, travel, toFloor, setAuto, openEgg, go, manual, resumeTour, nextTrack, act,
     state: () => ({ loc, floor, tourAt, guide: $('guide').hidden ? null : $('guide-text').textContent, moving: !!move, to: move && move.to, queue: queue.slice(), lift: !!lift, auto, tier, overlay, rooms: Object.keys(W.rooms), wish: engine.wish, playing: engine.decks.map((d) => !d.el.paused), gains: engine.decks.map((d) => +d.cur.toFixed(3)), times: engine.decks.map((d) => +d.el.currentTime.toFixed(2)), P: engine.decks.map((d) => +d.P.toFixed(2)), graph: engine.graph() }),
     setLyrics: (ti, lines) => { TRACKS[ti].lyrics = lines; render(); },
     step: (seconds) => { for (let i = 0, n = Math.round(seconds * 30); i < n; i++) tick(1 / 30); },

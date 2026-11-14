@@ -25,28 +25,30 @@ function roomPoint(slot, p) { const g = slotGeo(slot), c = Math.cos(g.rot), s = 
 
 // Ten layouts, each used twice with a different colour, size and light. wet/tone set how the room sounds.
 const ROOM_DEFS = [
-  { a: 'den', name: 'Amber listening room', c: 0xffa050, wet: 0.06, tone: -2 },
-  { a: 'rain', name: 'Blue rain room', c: 0x6a8cff, wet: 0.2, tone: 1.5 },
-  { a: 'eq', name: 'Light wall', c: 0xff5a3c, wet: 0.1, tone: 0 },
-  { a: 'orb', name: 'Still room', c: 0xf2d7a0, wet: 0.16, tone: -1 },
-  { a: 'court', name: 'Green courtyard', c: 0x9fe08a, wet: 0.13, tone: 0 },
-  { a: 'bar', name: 'Brass bar', c: 0xffb060, wet: 0.08, tone: -1 },
-  { a: 'neon', name: 'Neon studio', c: 0xff3d8a, wet: 0.07, tone: 1 },
-  { a: 'fire', name: 'Fireside library', c: 0xff7a30, wet: 0.05, tone: -3 },
-  { a: 'pool', name: 'Bath house', c: 0x40d0c0, wet: 0.24, tone: 1 },
-  { a: 'terrace', name: 'Night terrace', c: 0xffd27a, wet: 0.03, tone: 0 },
-  { a: 'eq', v: 1, name: 'Violet light wall', c: 0x9a6aff, wet: 0.1, tone: 0 },
-  { a: 'den', v: 1, name: 'Rose listening room', c: 0xff6a70, wet: 0.06, tone: -2 },
-  { a: 'pool', v: 1, name: 'Ember bath', c: 0xff8a40, wet: 0.24, tone: 0 },
-  { a: 'neon', v: 1, name: 'Ice studio', c: 0x5ad0ff, wet: 0.07, tone: 2 },
-  { a: 'court', v: 1, name: 'Red courtyard', c: 0xff6a50, wet: 0.13, tone: 0 },
-  { a: 'orb', v: 1, name: 'Blue still room', c: 0x7aa0ff, wet: 0.18, tone: 0 },
-  { a: 'bar', v: 1, name: 'Jade bar', c: 0x6ae0a0, wet: 0.08, tone: -1 },
-  { a: 'rain', v: 1, name: 'Storm room', c: 0xb0a0ff, wet: 0.22, tone: 2 },
-  { a: 'fire', v: 1, name: 'Green library', c: 0x9ad06a, wet: 0.05, tone: -3 },
-  { a: 'terrace', v: 1, name: 'Coral terrace', c: 0xff9a7a, wet: 0.03, tone: 0 },
+  { a: 'den', name: 'AMBER DEN', c: 0xffa050, wet: 0.06, tone: -2 },
+  { a: 'rain', name: 'BLUE RAIN', c: 0x6a8cff, wet: 0.2, tone: 1.5 },
+  { a: 'eq', name: 'LIGHT WALL', c: 0xff5a3c, wet: 0.1, tone: 0 },
+  { a: 'orb', name: 'STILL ROOM', c: 0xf2d7a0, wet: 0.16, tone: -1 },
+  { a: 'court', name: 'GREEN COURT', c: 0x9fe08a, wet: 0.13, tone: 0 },
+  { a: 'bar', name: 'BRASS BAR', c: 0xffb060, wet: 0.08, tone: -1 },
+  { a: 'neon', name: 'NEON BOOTH', c: 0xff3d8a, wet: 0.07, tone: 1 },
+  { a: 'fire', name: 'FIRESIDE', c: 0xff7a30, wet: 0.05, tone: -3 },
+  { a: 'pool', name: 'BATH', c: 0x40d0c0, wet: 0.24, tone: 1 },
+  { a: 'terrace', name: 'NIGHT ROOF', c: 0xffd27a, wet: 0.03, tone: 0 },
+  { a: 'eq', v: 1, name: 'VIOLET WALL', c: 0x9a6aff, wet: 0.1, tone: 0 },
+  { a: 'den', v: 1, name: 'ROSE DEN', c: 0xff6a70, wet: 0.06, tone: -2 },
+  { a: 'pool', v: 1, name: 'EMBER BATH', c: 0xff8a40, wet: 0.24, tone: 0 },
+  { a: 'neon', v: 1, name: 'ICE BOOTH', c: 0x5ad0ff, wet: 0.07, tone: 2 },
+  { a: 'court', v: 1, name: 'RED COURT', c: 0xff6a50, wet: 0.13, tone: 0 },
+  { a: 'orb', v: 1, name: 'BLUE STILL', c: 0x7aa0ff, wet: 0.18, tone: 0 },
+  { a: 'bar', v: 1, name: 'JADE BAR', c: 0x6ae0a0, wet: 0.08, tone: -1 },
+  { a: 'rain', v: 1, name: 'STORM ROOM', c: 0xb0a0ff, wet: 0.22, tone: 2 },
+  { a: 'fire', v: 1, name: 'GREEN STACKS', c: 0x9ad06a, wet: 0.05, tone: -3 },
+  { a: 'terrace', v: 1, name: 'CORAL ROOF', c: 0xff9a7a, wet: 0.03, tone: 0 },
 ];
 
+// step a 4x4 GIF sheet back and forth (ping-pong) at its own fps
+function stepSheet(map, anim, t) { const n = anim.n, i = Math.floor(t * anim.fps) % (n * 2 - 2), k = i < n ? i : n * 2 - 2 - i; map.offset.set((k % anim.cols) / anim.cols, 1 - (Math.floor(k / anim.cols) + 1) / anim.rows); }
 // The look of room i: its default layout, or the one release.json asks for (tracks[].visual = { layout, color }).
 function roomDef(i, c) {
   const base = ROOM_DEFS[i % ROOM_DEFS.length]; if (!c || (!c.layout && !c.color)) return base;
@@ -177,23 +179,25 @@ function buildWorld(scene, T, opts = {}) {
 
   /* ---------- the corridor (one model, re-dressed per floor) ---------- */
   const COR = new THREE.Group(); scene.add(COR);
+  // corridor-only materials: ink plaster walls, near-black lacquer floor, a single brass reveal line at the ceiling
+  const CM = { wall: tile(lam({ map: T.concrete, color: 0x34343c }), 3), floor: tile(std({ map: T.floor, roughness: 0.28, metalness: 0.08, color: 0x463e3a, envMap: opts.env || null, envMapIntensity: 0.22 }), 3.2), ceil: tile(lam({ map: T.concrete, color: 0x1c1c22 }), 3), trim: tile(lam({ map: T.timber, color: 0x2a221e }), 1.5) };
   const DW = 0.75; // half door width
   {
-    bx(COR, -2.1, 2.1, -0.3, 0, -12.3, 4, M.floor); bx(COR, -2.1, 2.1, 3.4, 3.6, -12.3, 4, M.concrete);
+    bx(COR, -2.1, 2.1, -0.3, 0, -12.3, 4, CM.floor); bx(COR, -2.1, 2.1, 3.4, 3.6, -12.3, 4, CM.ceil);
     const runM = M.jute.clone(); runM.userData = { tile: 1.4 }; W.runner = bx(COR, -0.62, 0.62, 0, 0.012, -10.6, 2.6, runM);
     for (const s of [-1, 1]) { // side walls with an opening at each of that side's doors
       let z = 4; const x0 = s < 0 ? -2.1 : 1.8;
       for (const sl of PLAN.SLOTS.filter((q) => q.side === s)) {
-        bx(COR, x0, x0 + 0.3, 0, 3.4, sl.z + DW, z, M.stone); bx(COR, x0, x0 + 0.3, 2.6, 3.4, sl.z - DW, sl.z + DW, M.stone);
-        bx(COR, x0 - 0.02, x0 + 0.32, 0, 2.6, sl.z + DW, sl.z + DW + 0.07, M.timberDark); bx(COR, x0 - 0.02, x0 + 0.32, 0, 2.6, sl.z - DW - 0.07, sl.z - DW, M.timberDark); bx(COR, x0 - 0.02, x0 + 0.32, 2.6, 2.68, sl.z - DW - 0.07, sl.z + DW + 0.07, M.timberDark);
+        bx(COR, x0, x0 + 0.3, 0, 3.4, sl.z + DW, z, CM.wall); bx(COR, x0, x0 + 0.3, 2.6, 3.4, sl.z - DW, sl.z + DW, CM.wall);
+        bx(COR, x0 - 0.02, x0 + 0.32, 0, 2.6, sl.z + DW, sl.z + DW + 0.07, CM.trim); bx(COR, x0 - 0.02, x0 + 0.32, 0, 2.6, sl.z - DW - 0.07, sl.z - DW, CM.trim); bx(COR, x0 - 0.02, x0 + 0.32, 2.6, 2.68, sl.z - DW - 0.07, sl.z + DW + 0.07, CM.trim);
         z = sl.z - DW;
       }
-      bx(COR, x0, x0 + 0.3, 0, 3.4, -12.3, z, M.stone);
-      plane(COR, 15.4, 0.14, emisMat(0x1a2440, 0.3), s * 1.795, 3.26, -4, -s * Math.PI / 2);
+      bx(COR, x0, x0 + 0.3, 0, 3.4, -12.3, z, CM.wall);
+      plane(COR, 15.4, 0.02, emisMat(0xc08a44, 0.55), s * 1.795, 3.3, -4, -s * Math.PI / 2);
     }
-    bx(COR, -2.1, -0.8, 0, 3.4, -12.3, -12, M.stone); bx(COR, 0.8, 2.1, 0, 3.4, -12.3, -12, M.stone); bx(COR, -0.8, 0.8, 2.6, 3.4, -12.3, -12, M.stone);
-    bx(COR, -0.87, -0.8, 0, 2.6, -12.32, -11.98, M.timberDark); bx(COR, 0.8, 0.87, 0, 2.6, -12.32, -11.98, M.timberDark); bx(COR, -0.87, 0.87, 2.6, 2.68, -12.32, -11.98, M.timberDark);
-    pendant(COR, 0, 2.8, -0.6); pendant(COR, 0, 2.8, -5.2); pendant(COR, 0, 2.8, -10, 0.24);
+    bx(COR, -2.1, -0.8, 0, 3.4, -12.3, -12, CM.wall); bx(COR, 0.8, 2.1, 0, 3.4, -12.3, -12, CM.wall); bx(COR, -0.8, 0.8, 2.6, 3.4, -12.3, -12, CM.wall);
+    bx(COR, -0.87, -0.8, 0, 2.6, -12.32, -11.98, CM.trim); bx(COR, 0.8, 0.87, 0, 2.6, -12.32, -11.98, CM.trim); bx(COR, -0.87, 0.87, 2.6, 2.68, -12.32, -11.98, CM.trim);
+    pendant(COR, 0, 2.85, -0.6, 0.22); pendant(COR, 0, 2.85, -5.2, 0.22); pendant(COR, 0, 2.85, -10, 0.2);
     for (const [x, z] of [[-1.3, -11.94], [1.3, -11.94]]) sconce(COR, x, 2.0, z, 0xd89a52);
     // five door leaves, a light strip under each (the colour of the room behind it), and a brass plaque beside it
     W.sills = []; W.plaques = []; W.nums = [];
@@ -210,11 +214,11 @@ function buildWorld(scene, T, opts = {}) {
       if (sl.side) hit(COR, 'door:' + k, Math.min(sl.side * 1.2, sl.side * 2.3), Math.max(sl.side * 1.2, sl.side * 2.3), 0, 2.8, sl.z - 1, sl.z + 1); else hit(COR, 'door:' + k, -1.1, 1.1, 0, 2.8, -12.5, -11.3);
     });
     // lift: brass doors in the left wall near the entrance, with the floor shown above
-    bx(COR, -1.81, -1.77, 0, 2.5, -1.2, -0.52, M.brass); bx(COR, -1.81, -1.77, 0, 2.5, -0.48, 0.2, M.brass); bx(COR, -1.83, -1.76, 0, 2.62, -1.3, -1.2, M.timberDark); bx(COR, -1.83, -1.76, 0, 2.62, 0.2, 0.3, M.timberDark); bx(COR, -1.83, -1.76, 2.5, 2.62, -1.3, 0.3, M.timberDark);
+    bx(COR, -1.81, -1.77, 0, 2.5, -1.2, -0.52, M.brass); bx(COR, -1.81, -1.77, 0, 2.5, -0.48, 0.2, M.brass); bx(COR, -1.83, -1.76, 0, 2.62, -1.3, -1.2, CM.trim); bx(COR, -1.83, -1.76, 0, 2.62, 0.2, 0.3, CM.trim); bx(COR, -1.83, -1.76, 2.5, 2.62, -1.3, 0.3, CM.trim);
     W.liftSign = plane(COR, 0.5, 0.25, emisMat(0xffffff, 1.3), -1.75, 2.86, -0.5, Math.PI / 2); hit(COR, 'lift', -2.0, -1.5, 0, 2.7, -1.3, 0.3);
     // four framed pictures, each with a picture light
     W.frames = [[1, -2.6], [-1, -5.2], [1, -7.6], [-1, -10.3]].map(([s, z]) => {
-      bx(COR, Math.min(s * 1.8, s * 1.75), Math.max(s * 1.8, s * 1.75), 1.22, 2.08, z - 0.58, z + 0.58, M.timberDark);
+      bx(COR, Math.min(s * 1.8, s * 1.75), Math.max(s * 1.8, s * 1.75), 1.22, 2.08, z - 0.58, z + 0.58, CM.trim);
       const mat = new THREE.MeshBasicMaterial({ color: 0x1a1612 }), m = plane(COR, 1.0, 0.75, mat, s * 1.745, 1.65, z, -s * Math.PI / 2);
       bx(COR, s * 1.72 - 0.03, s * 1.72 + 0.03, 2.14, 2.17, z - 0.3, z + 0.3, M.brass); glow(COR, s * 1.6, 1.9, z, 0xffc890, 1.6, 0.16); return { mesh: m, mat, anim: null, t: 0 };
     });
@@ -222,17 +226,17 @@ function buildWorld(scene, T, opts = {}) {
     // the front end: doors to the steps on the ground floor, a dusk window on the floors above
     const fl = door(COR, -1.5, 3.85, 1.6, 3.0, 0, 1, 0xd9c6b2), fr = door(COR, 1.5, 3.85, 1.4, 3.0, Math.PI, -1, 0xd9c6b2); fl.open = 1.4; fr.rest = 1.08; fr.open = 1.5; fr.angle = fr.target = 1.08; W.front = [fl, fr];
     W.window = plane(COR, 3.0, 3.05, emisMat(0xffffff, 0.5, T.forest), 0, 1.52, 3.86, Math.PI); for (const x of [-0.5, 0.5]) bx(W.window, x - 0.02, x + 0.02, -1.52, 1.52, 0.01, 0.05, M.dark);
-    for (const s of [-1, 1]) { bx(COR, Math.min(s * 1.8, s * 2.1), Math.max(s * 1.8, s * 2.1), 0, 3.4, 3.7, 4.0, M.stone); bx(COR, Math.min(s * 1.5, s * 1.8), Math.max(s * 1.5, s * 1.8), 0, 3.05, 3.7, 4.0, M.timberDark); } bx(COR, -1.8, 1.8, 3.05, 3.4, 3.7, 4.0, M.timberDark);
+    for (const s of [-1, 1]) { bx(COR, Math.min(s * 1.8, s * 2.1), Math.max(s * 1.8, s * 2.1), 0, 3.4, 3.7, 4.0, CM.wall); bx(COR, Math.min(s * 1.5, s * 1.8), Math.max(s * 1.5, s * 1.8), 0, 3.05, 3.7, 4.0, CM.trim); } bx(COR, -1.8, 1.8, 3.05, 3.4, 3.7, 4.0, CM.trim);
     hit(COR, 'front', -1.9, 1.9, 0, 3.2, 3.5, 4.2);
     // the hidden plant, when the creator has put it in a corridor
     W.corEgg = new THREE.Group(); COR.add(W.corEgg); pot(W.corEgg, 1.35, 0, -11.1, 0.22, 0.5, M.bronze); plant(W.corEgg, 1.35, 0.45, -11.1, 0.9, T.ganja, 7, 0.5, 91, 0xffffff); glow(W.corEgg, 1.35, 0.9, -11.1, 0xc8ff9a, 1.5, 0.16); hit(W.corEgg, 'egg', 0.95, 1.75, 0, 1.6, -11.5, -10.7); W.corEgg.visible = false;
   }
-  const hallRig = { hemi: 0.75, spot: { p: [0, 2.72, -5.2], t: [0, 0, -5.2], c: 0xffb26a, i: 36, a: 1.3, d: 8 }, pts: [{ p: [0, 2.5, -0.6], c: 0xffb068, i: 13, d: 8 }, { p: [0, 2.5, -10], c: 0xffa858, i: 11, d: 8 }, { p: [0, 1.2, -6], c: 0xffffff, i: 0, d: 5 }] };
+  const hallRig = { hemi: 0.3, spot: { p: [0, 2.72, -5.2], t: [0, 0, -5.2], c: 0xffa95c, i: 26, a: 1.0, d: 7 }, pts: [{ p: [0, 2.5, -0.6], c: 0xff9e52, i: 7, d: 6.5 }, { p: [0, 2.5, -10], c: 0xff9448, i: 8, d: 6.5 }, { p: [0, 1.2, -6], c: 0xffffff, i: 0, d: 5 }] };
   const plaqueCache = {};
   // Dress the corridor for a floor. info = { rooms: [{ index, title, color }] (up to five), frames: [{ tex, anim }], egg: bool }
   W.setFloor = function (f, info) {
     W.floor = f; W.window.visible = f !== 0; W.front.forEach((d) => { d.pivot.visible = f === 0; });
-    W.runner.material.color.set([0x6f6a66, 0x5f6a70, 0x70625c, 0x646a5c][f % 4]);
+    W.runner.material.color.set([0x2c2622, 0x22262c, 0x2c2224, 0x24282a][f % 4]);
     W.liftSign.material.map = T.floorSign(f + 1, FLOORS); W.liftSign.material.needsUpdate = true;
     PLAN.SLOTS.forEach((sl, k) => {
       const r = info.rooms[k], on = !!r; W.plaques[k].visible = W.sills[k].glow.visible = on; W.sills[k].on = on;
@@ -400,7 +404,7 @@ function buildWorld(scene, T, opts = {}) {
       R.fx = (dt, A) => { const sp = (A.red ? 0.2 : 1) * (0.035 + A.mid * 0.09); c1.offset.x += dt * sp; c1.offset.y += dt * sp * 0.6; c2.offset.x -= dt * sp * 0.7; c2.offset.y += dt * sp; cm1.opacity = 0.42 + A.level * 0.35 + A.kick * 0.2; cm2.opacity = 0.3 + A.high * 0.4; under.color.copy(R.c).multiplyScalar(0.3 + A.bass * 0.9 + A.kick * 0.5); W.gain.pts[0] = 0.5 + A.level * 0.8 + A.kick * 0.6; };
     },
     terrace(R) {
-      R.W = 9; R.D = 9; R.H = 3.2; R.openFar = true; const g = R.g, D = R.D, w = R.W;
+      R.W = 9; R.D = 9; R.H = 3.2; R.openFar = true; R.openSides = true; const g = R.g, D = R.D, w = R.W;
       shell(R, M.stone, M.paving, null, 1.05); bx(g, -w / 2, w / 2, 0, 1.05, -D - 0.3, -D, M.stone);
       plane(g, 44, 13, own(R, new THREE.MeshBasicMaterial({ map: T.trees, transparent: true, alphaTest: 0.3, fog: false })), 0, 4, -D - 14);
       const moon = new THREE.Sprite(moonMat); moon.position.set(-9, 30, -D - 60); moon.scale.setScalar(9); g.add(moon);
@@ -423,7 +427,7 @@ function buildWorld(scene, T, opts = {}) {
     R = W.rooms[index] = { index, slot, g: new THREE.Group(), own: [], hits: [], c: col(def.c), v: def.v || 0, fx: () => {} };
     R.g.position.fromArray(geo.origin); R.g.rotation.y = geo.rot; scene.add(R.g);
     ARCH[def.a](R);
-    R.rig.hemi = (R.rig.hemi || 0.5) * 2.1; if (R.rig.spot.k !== 0) R.rig.spot.i *= 1.7; R.rig.pts.forEach((q) => { q.i *= 1.35; });
+    R.rig.hemi = (R.rig.hemi || 0.5) * 1.05; if (R.rig.spot.k !== 0) R.rig.spot.i *= 1.3; R.rig.pts.forEach((q) => { q.i *= 1.15; });
     const loc = (p) => roomPoint(slot, p); R.rig.spot.p = loc(R.rig.spot.p); R.rig.spot.t = loc(R.rig.spot.t); R.rig.pts.forEach((q) => { q.p = loc(q.p); });
     hit(R.g, 'exit', -0.8, 0.8, 0, 2.6, -0.3, 0.3, R.hits);
     if (extra.note) { // a note from the artist, pinned to a wall
@@ -441,14 +445,35 @@ function buildWorld(scene, T, opts = {}) {
         g.fillStyle = '#0a0705'; g.fillRect(0, 0, 480, 270);
         for (let i = 0; i < 32; i++) { const v = A.bands[i >> 1] * (i % 2 ? 0.9 : 1), h = Math.max(2, v * 130); g.fillStyle = `rgba(230,160,80,${(0.18 + v * 0.55).toFixed(2)})`; g.fillRect(i * 15 + 2, 270 - h, 11, h); }
         g.textAlign = 'center'; g.fillStyle = '#cfa462'; g.font = '500 12px "Avenir Next","Helvetica Neue",sans-serif'; g.fillText('V I D E O', 240, 88);
-        g.fillStyle = '#f1e8da'; let fs = 36; g.font = `400 ${fs}px "Iowan Old Style",Palatino,Georgia,serif`; while (g.measureText(title).width > 420 && fs > 18) { fs -= 2; g.font = `400 ${fs}px "Iowan Old Style",Palatino,Georgia,serif`; } g.fillText(title, 240, 132);
+        g.fillStyle = '#f1e8da'; const T2 = title.toUpperCase(); let fs = 44; g.font = `800 ${fs}px "Avenir Next Condensed","DIN Condensed","Helvetica Neue","Arial Narrow",sans-serif`; while (g.measureText(T2).width > 420 && fs > 20) { fs -= 2; g.font = `800 ${fs}px "Avenir Next Condensed","DIN Condensed","Helvetica Neue","Arial Narrow",sans-serif`; } g.fillText(T2, 240, 134);
         g.strokeStyle = 'rgba(241,232,218,.85)'; g.lineWidth = 1.5; g.beginPath(); g.arc(240, 172, 14, 0, 7); g.stroke(); g.beginPath(); g.moveTo(236, 165); g.lineTo(236, 179); g.lineTo(247, 172); g.closePath(); g.fill();
         g.font = '500 11px "Avenir Next","Helvetica Neue",sans-serif'; g.fillStyle = 'rgba(241,232,218,.8)'; g.fillText(label, 240, 210); t.needsUpdate = true;
       };
     }
+    if (extra.art && !R.openSides) { // supplied art (or a gallery still) on the left wall, framed, lit by the room
+      const z = -R.D * 0.5, x = -R.W / 2 + 0.06, fr = bx(R.g, x - 0.03, x + 0.01, 1.12, 2.08, z - 0.7, z + 0.7, M.dark); fr.castShadow = false;
+      const pm = own(R, new THREE.MeshBasicMaterial({ map: extra.art.tex, color: 0xb8b0a8 })), pl = plane(R.g, 1.24, 0.93, pm, x + 0.02, 1.6, z, Math.PI / 2); pl.renderOrder = 1;
+      if (extra.art.anim) R.anim = { mat: pm, anim: extra.art.anim, t: 0 };
+    }
+    if (extra.npcs) R.npcs = npcs(R, extra.npcs);
     if (extra.egg) { const x = R.W / 2 - 0.7, z = -1.1; pot(R.g, x, 0, z, 0.22, 0.5); plant(R.g, x, 0.45, z, 0.9, T.ganja, 7, 0.5, 91, 0xffffff); glow(R.g, x, 0.9, z, 0xc8ff9a, 1.5, 0.16); hit(R.g, 'egg', x - 0.4, x + 0.4, 0, 1.6, z - 0.4, z + 0.4, R.hits); }
     R.hits.forEach((h) => { h.userData.room = index; }); W.shadowFrames = 8; return R;
   };
+  // Atmosphere for 06—BRASS BAR: flat silhouettes (camera-facing sprites drawn once on canvas), never rigs.
+  // Hard budget of 4 per scene; the app passes 0 in low-power mode.
+  let npcTex = null;
+  function npcs(R, count) {
+    count = Math.min(4, count | 0); if (!count) return null;
+    if (!npcTex) npcTex = T.silhouettes();
+    // a bartender behind the counter first (visible even in an upright phone's narrow view), then patrons at the stools
+    const spots = [[0.35, -R.D + 1.05, 1.78], [-1.4, -R.D + 2.95, 1.6], [0.95, -R.D + 3.05, 1.55], [2.4, -R.D + 3.7, 1.74]], out = [];
+    for (let i = 0; i < count; i++) {
+      const t = own(R, npcTex.clone()); t.repeat.set(1 / 4, 1); t.offset.set(i / 4, 0); t.needsUpdate = true;
+      const m = own(R, new THREE.SpriteMaterial({ map: t, color: 0x0b0a0c, transparent: true, alphaTest: 0.4, depthWrite: true, fog: true }));
+      const sp = new THREE.Sprite(m), [x, z, h] = spots[i]; sp.center.set(0.5, 0); sp.position.set(x, 0, z); sp.scale.set(h * 0.5, h, 1); R.g.add(sp); out.push({ sp, h, ph: i * 1.7 });
+    }
+    return out;
+  }
   W.hideRoom = function (index) {
     const R = W.rooms[index]; if (!R) return; delete W.rooms[index]; scene.remove(R.g);
     R.g.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); R.own.forEach((m) => m.dispose && m.dispose());
@@ -461,10 +486,12 @@ function buildWorld(scene, T, opts = {}) {
     stepReveal(dt, s.reduced);
     for (const d of W.doors.concat(W.front)) { const before = d.angle; d.angle += (d.target - d.angle) * Math.min(1, dt * 2.4); d.pivot.rotation.y = d.yawClosed + d.sign * d.angle; if (Math.abs(d.angle - before) > 0.0005) W.shadowFrames = Math.max(W.shadowFrames, 2); }
     EXT.visible = W.floor === 0 && s.camZ > 0.5; if (EXT.visible) W.extRain(dt, s.reduced ? 0.15 : 1);
-    for (const k in W.rooms) { const R = W.rooms[k], A = s.rooms[k]; if (!A) continue; R.fx(dt, A); if (R.tv) R.tv(A); if (s.zone !== R.index) { W.gain.spot = 1; W.gain.pts[0] = W.gain.pts[1] = W.gain.pts[2] = 1; } }
+    for (const k in W.rooms) { const R = W.rooms[k], A = s.rooms[k]; if (!A) continue; R.fx(dt, A); if (R.tv) R.tv(A);
+      if (R.npcs && !s.reduced) for (const q of R.npcs) q.sp.scale.y = q.h * (1 + 0.012 * Math.sin(A.t * 1.3 + q.ph) + A.bass * 0.01);
+      if (R.anim) { const a = R.anim; a.t += dt * (s.reduced ? 0.3 : 1); stepSheet(a.mat.map, a.anim, a.t); } if (s.zone !== R.index) { W.gain.spot = 1; W.gain.pts[0] = W.gain.pts[1] = W.gain.pts[2] = 1; } }
     // each door's light strip glows in its room's colour; the door you are overhearing pulses with that song
     W.sills.forEach((q, k) => { if (!q.on) return; const live = s.focus === k && s.preview ? 0.6 + s.preview.bass * 2.2 + s.preview.kick * 1.4 : 0.55; q.mat.color.copy(q.color).multiplyScalar(live * 1.6); q.glow.material.color.copy(q.color); q.glow.material.opacity = 0.12 + live * 0.12; });
-    for (const f of W.frames) if (f.anim && f.mesh.visible) { f.t += dt * (s.reduced ? 0.3 : 1); const n = f.anim.n, i = Math.floor(f.t * f.anim.fps) % (n * 2 - 2), k = i < n ? i : n * 2 - 2 - i; f.mat.map.offset.set((k % f.anim.cols) / f.anim.cols, 1 - (Math.floor(k / f.anim.cols) + 1) / f.anim.rows); }
+    for (const f of W.frames) if (f.anim && f.mesh.visible) { f.t += dt * (s.reduced ? 0.3 : 1); stepSheet(f.mat.map, f.anim, f.t); }
     const R = typeof s.zone === 'number' ? W.rooms[s.zone] : null, rigNow = s.zone === 'outside' ? W.rigOutside : R ? R.rig : hallRig;
     if (rigNow === hallRig) { const q = hallRig.pts[2]; if (s.focus >= 0 && W.sills[s.focus].on) { const g = slotGeo(s.focus); q.p = [g.sill[0] * 0.6, 1.1, g.sill[2] + (PLAN.SLOTS[s.focus].side ? 0 : 0.8)]; q.c = W.sills[s.focus].color.getHex(); q.i = 5 + (s.preview ? s.preview.bass * 6 : 0); } else q.i = 0; }
     W.setRig(rigNow); driveLights(dt);

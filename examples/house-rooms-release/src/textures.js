@@ -371,6 +371,22 @@ function buildTextures() {
     g.font = `600 22px ${DISPLAY}`; g.fillText(open ? 'TRACK' : 'SEALED', 128, 284);
     return (numCache[key] = tex(c, { repeat: false }));
   };
+  // four generic standing/leaning silhouettes side by side (alpha only; tinted near-black in the scene). Not characters, just shapes.
+  T.silhouettes = () => {
+    const [c, g] = cnv(512, 256); g.fillStyle = '#fff';
+    const fig = (cx, lean, arm, hat) => {
+      g.save(); g.translate(cx, 256); g.rotate(lean);
+      g.beginPath(); g.ellipse(0, -214, 15, 18, 0, 0, 7); g.fill();                                      // head
+      if (hat) { g.fillRect(-19, -232, 38, 8); g.fillRect(-13, -246, 26, 16); }                         // cap
+      g.beginPath(); g.moveTo(-34, -186); g.quadraticCurveTo(0, -198, 34, -186); g.lineTo(28, -96); g.lineTo(-28, -96); g.closePath(); g.fill(); // shoulders + torso
+      g.fillRect(-26, -100, 22, 100); g.fillRect(4, -100, 22, 100);                                       // legs
+      g.save(); g.translate(30, -182); g.rotate(arm); g.fillRect(-7, 0, 14, 74); g.restore();             // one arm
+      g.save(); g.translate(-30, -182); g.rotate(-0.12); g.fillRect(-7, 0, 14, 80); g.restore();
+      g.restore();
+    };
+    fig(64, -0.03, -0.9, true); fig(192, 0.04, 0.15, false); fig(320, 0.0, -1.6, false); fig(448, -0.05, 0.3, true);
+    return tex(c, { repeat: false, srgb: false });
+  };
   // small brass sign above the lift (one texture per floor, made once)
   const signCache = {};
   T.floorSign = (n, of) => signCache[n + '/' + of] || (signCache[n + '/' + of] = drawSign(n, of));

@@ -227,3 +227,22 @@ body.dev .dev-chip { display: inline-block; }
 body.idle #lyrics { opacity: 1; }
 @keyframes mascot { to { background-position: 100% 0; } }
 body.reduce-motion .mascot-sheet { animation: none !important; }
+
+/* BLACK TAPES— type: compact condensed caps for titles and numbers, system fonts only (no web font requests) */
+:root { --ink: #efe7da; --night: #030409; --brass: #d0a45e; --line: rgba(208,164,94,.32); }
+#release-name { font-family: var(--display); font-style: normal; font-weight: 800; font-size: 15px; letter-spacing: .04em; text-transform: uppercase; color: var(--ink); }
+#hud-title { font-family: var(--display); font-weight: 800; text-transform: uppercase; letter-spacing: -.005em; line-height: .98; }
+#hud-n { font-family: var(--mono); letter-spacing: .08em; }
+.door-label strong { font-family: var(--display); font-weight: 800; text-transform: uppercase; letter-spacing: 0; }
+.door-label i { font-family: var(--mono); font-size: 13px; letter-spacing: .1em; }
+.door-label span { text-transform: uppercase; font-size: 11px; letter-spacing: .14em; }
+.door-label { background: radial-gradient(closest-side, rgba(3,4,9,.7), rgba(3,4,9,.35) 60%, rgba(3,4,9,0)); }
+#track-list strong { font-family: var(--display); font-weight: 800; text-transform: uppercase; letter-spacing: 0; }
+#track-list .n { font-family: var(--mono); letter-spacing: .06em; }
+#lift-floors i { font-family: var(--display); font-weight: 800; }
+#floor-card { font-family: var(--display); font-weight: 800; text-transform: uppercase; letter-spacing: -.01em; }
+#simple h2, #simple-list h3 { font-family: var(--display); font-weight: 800; text-transform: uppercase; }
+#panel, .sheet { background: rgba(4,5,9,.95); }
+/* door labels arrive in the same order as the door numbers light */
+.door-label.on { transition-delay: calc(var(--i, 0) * 110ms); }
+body.reduce-motion .door-label.on { transition-delay: 0s; }

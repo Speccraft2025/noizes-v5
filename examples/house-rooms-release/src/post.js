@@ -50,9 +50,9 @@ function createPost(renderer, opts = {}) {
       vec3 c = texture2D(tScene, vUv).rgb + texture2D(tBloom, vUv).rgb * uBloom;
       c = aces(c * uExposure);
       float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
-      c = mix(vec3(l), c, 0.9);                                              // a touch less saturation
-      c += (1. - l) * (1. - l) * vec3(-0.003, 0.001, 0.007);                  // cool the shadows
-      c *= mix(vec3(1.), vec3(1.05, 1.0, 0.93), smoothstep(0.15, 0.9, l));    // warm the highlights
+      c = mix(vec3(l), c, 0.86);                                             // restrained saturation; colour comes from the rooms
+      c += (1. - l) * (1. - l) * vec3(-0.004, 0.0, 0.009);                   // ink-navy shadows
+      c *= mix(vec3(1.), vec3(1.06, 0.99, 0.9), smoothstep(0.2, 0.9, l));    // brass highlights
       c = pow(max(c, 0.), vec3(1. / 2.2));                                    // display curve
       c = mix(c, c * c * (3. - 2. * c), 0.22);                                // gentle contrast
       vec2 d = (vUv - 0.5) * vec2(1.0, 1.0); float v = smoothstep(0.38, 0.98, length(d) * 1.35);
@@ -60,7 +60,7 @@ function createPost(renderer, opts = {}) {
       float n = hash(floor(vUv * uRes) + floor(uTime * 24.) * 17.) - 0.5;
       c += n * uGrain * (1. - 0.6 * l);
       gl_FragColor = vec4(c, 1.);
-    }`, { tScene: { value: null }, tBloom: { value: null }, uRes: { value: new THREE.Vector2() }, uTime: { value: 0 }, uBloom: { value: opts.bloom == null ? 0.1 : opts.bloom }, uExposure: { value: opts.exposure || 1.5 }, uGrain: { value: 0.032 }, uVignette: { value: 0.42 } });
+    }`, { tScene: { value: null }, tBloom: { value: null }, uRes: { value: new THREE.Vector2() }, uTime: { value: 0 }, uBloom: { value: opts.bloom == null ? 0.1 : opts.bloom }, uExposure: { value: opts.exposure || 1.3 }, uGrain: { value: 0.04 }, uVignette: { value: 0.5 } });
 
   let W = 4, H = 4;
   function pass(material, target) { tri.material = material; renderer.setRenderTarget(target); renderer.render(scn, cam); }

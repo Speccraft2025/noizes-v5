@@ -3,47 +3,46 @@
   "edition_id": "black-tapes-dev-edition",
   "copy_id": "black-tapes-dev-copy-001",
   "title": "BLACK TAPES—",
-  "primary_artist": "",
+  "primary_artist": "Black People Muziq",
   "year": "2026",
-  "description": "BLACK TAPES—: twenty tracks, twenty rooms on four floors, one room per track.",
+  "description": "BLACK TAPES— by Black People Muziq: twenty tracks, twenty rooms on four floors, one room per track.",
   "cover": {
-    "source": "source-art/1.webp",
-    "status": "placeholder",
-    "note": "Stand-in from the earlier test build. Replace with the supplied BLACK TAPES— cover and set status to \"approved\"."
+    "source": "source-art/black-tapes-cover.jpg",
+    "status": "approved",
+    "note": "BLACK TAPES— cover (Black People Muziq · produced by Dboy), supplied 2026-11-14. Shown as the opening splash; also packaged as the release cover."
   },
   "mascot": {
-    "source": null,
-    "frames": 1,
-    "fps": 4,
-    "note": "Pixel-art guide mascot (PNG, transparent, nearest-neighbour). Not supplied yet; a geometric placeholder is drawn instead."
+    "name": "BT boy",
+    "dir": "source-art/mascot",
+    "poses": [
+      "wave",
+      "point",
+      "shrug",
+      "salute",
+      "lean",
+      "thumbs",
+      "roll",
+      "light",
+      "smoke",
+      "exhale"
+    ],
+    "note": "Ten poses cut from the two supplied sheets (sheet-a-4.webp, sheet-b-6.webp). The guide picks a pose per moment; roll→light→smoke→exhale plays as a loop while a song is on (held still under reduced motion)."
   },
   "tracks": [
     {
       "number": 1,
-      "title": "Ipo siku",
-      "artist": null,
+      "title": "Ujuzi",
+      "artist": "Black People Muziq ft Fello Mjufy",
       "audio": {
-        "file": "Ipo siku.mp3"
+        "file": "Ujuzi ft Fello.mp3",
+        "alternate": "demos/UJUZI FT FELLO_DEMO.mp3"
       },
       "art": null,
-      "lyrics": null,
-      "note": {
-        "title": "Note from the artist",
-        "text": "(Placeholder — the artist's own words for this room go here, set in release.json under tracks[].note.)",
-        "placeholder": true
+      "lyrics": {
+        "source": "lyrics/01.txt",
+        "sync": "lyrics/01.sync.json",
+        "from": "black tapes lyrics.zip → Ujuzi.pdf"
       },
-      "video": null,
-      "visual": null
-    },
-    {
-      "number": 2,
-      "title": "Ujuzi ft Fello",
-      "artist": null,
-      "audio": {
-        "file": "Ujuzi ft Fello.mp3"
-      },
-      "art": null,
-      "lyrics": null,
       "note": {
         "title": "Note from the artist",
         "text": "(Placeholder — the artist's own words for this room go here, set in release.json under tracks[].note.)",
@@ -57,16 +56,87 @@
       "visual": null
     },
     {
-      "number": 3,
-      "title": "Nadai Kurap",
+      "number": 2,
+      "title": "Boronja Much",
       "artist": null,
       "audio": {
-        "file": "Nadai Kurap.mp3",
-        "master": "Nadai Kurap.wav",
-        "package_master": false
+        "file": "demos/Boronja much_demo.mp3"
       },
       "art": null,
-      "lyrics": null,
+      "lyrics": {
+        "source": "lyrics/02.txt",
+        "sync": "lyrics/02.sync.json",
+        "from": "black tapes lyrics.zip → Boronja_Much.pdf"
+      },
+      "note": null,
+      "video": null,
+      "visual": null
+    },
+    {
+      "number": 3,
+      "title": "Darkness",
+      "artist": null,
+      "audio": {
+        "file": "demos/Darkness_demo.mp3"
+      },
+      "art": null,
+      "lyrics": {
+        "source": "lyrics/03.txt",
+        "sync": "lyrics/03.sync.json",
+        "from": "black tapes lyrics.zip → Darkness.pdf"
+      },
+      "note": null,
+      "video": null,
+      "visual": null
+    },
+    {
+      "number": 4,
+      "title": "Ni Home",
+      "artist": null,
+      "audio": {
+        "file": "demos/ni home_demo.mp3"
+      },
+      "art": null,
+      "lyrics": {
+        "source": "lyrics/04.txt",
+        "sync": "lyrics/04.sync.json",
+        "from": "black tapes lyrics.zip → Ni home.pdf"
+      },
+      "note": null,
+      "video": null,
+      "visual": null
+    },
+    {
+      "number": 5,
+      "title": "Know",
+      "artist": null,
+      "audio": {
+        "file": "demos/Know.mp3"
+      },
+      "art": null,
+      "lyrics": {
+        "source": "lyrics/05.txt",
+        "sync": "lyrics/05.sync.json",
+        "from": "black tapes lyrics.zip → Know.pdf"
+      },
+      "note": null,
+      "video": null,
+      "visual": null
+    },
+    {
+      "number": 6,
+      "title": "Ipo Siku",
+      "artist": null,
+      "audio": {
+        "file": "Ipo siku.mp3",
+        "alternate": "demos/Ipo Siku.mp3"
+      },
+      "art": null,
+      "lyrics": {
+        "source": "lyrics/06.txt",
+        "sync": "lyrics/06.sync.json",
+        "from": "black tapes lyrics.zip → Ipo siku.pdf"
+      },
       "note": {
         "title": "Note from the artist",
         "text": "(Placeholder — the artist's own words for this room go here, set in release.json under tracks[].note.)",
@@ -76,11 +146,171 @@
       "visual": null
     },
     {
-      "number": 4,
-      "title": "Nakili",
+      "number": 7,
+      "title": "Niko Mbali",
       "artist": null,
       "audio": {
-        "file": "Nakili.mp3"
+        "file": "demos/niko mbali_demo.mp3"
+      },
+      "art": null,
+      "lyrics": {
+        "source": "lyrics/07.txt",
+        "sync": "lyrics/07.sync.json",
+        "from": "black tapes lyrics.zip → Niko mbali.pdf"
+      },
+      "note": null,
+      "video": null,
+      "visual": null
+    },
+    {
+      "number": 8,
+      "title": "Chargi Nko Best",
+      "artist": null,
+      "audio": {
+        "file": "demos/CHARGI_DEMO.mp3"
+      },
+      "art": null,
+      "lyrics": {
+        "source": "lyrics/08.txt",
+        "sync": "lyrics/08.sync.json",
+        "from": "black tapes lyrics.zip → Chargi uko best.pdf"
+      },
+      "note": null,
+      "video": null,
+      "visual": null
+    },
+    {
+      "number": 9,
+      "title": "Geri Ya Mathegi",
+      "artist": null,
+      "audio": {
+        "file": "demos/Geri Ya Mathegi (demo).mp3"
+      },
+      "art": null,
+      "lyrics": {
+        "source": "lyrics/09.txt",
+        "sync": "lyrics/09.sync.json",
+        "from": "black tapes lyrics.zip → Geri ya mathegi.pdf"
+      },
+      "note": null,
+      "video": null,
+      "visual": null
+    },
+    {
+      "number": 10,
+      "title": "Si Utokee",
+      "artist": null,
+      "audio": {
+        "file": "demos/SI UTOKEE_DEMO.mp3"
+      },
+      "art": null,
+      "lyrics": {
+        "source": "lyrics/10.txt",
+        "sync": "lyrics/10.sync.json",
+        "from": "black tapes lyrics.zip → Si utokee.pdf"
+      },
+      "note": null,
+      "video": null,
+      "visual": null
+    },
+    {
+      "number": 11,
+      "title": "It Is What It Is",
+      "artist": null,
+      "audio": {
+        "file": "demos/it is what it is_black people_demo.mp3"
+      },
+      "art": null,
+      "lyrics": {
+        "source": "lyrics/11.txt",
+        "sync": "lyrics/11.sync.json",
+        "from": "black tapes lyrics.zip → It is what it is.pdf"
+      },
+      "note": null,
+      "video": null,
+      "visual": null
+    },
+    {
+      "number": 12,
+      "title": "Black Dreams",
+      "artist": null,
+      "audio": {
+        "file": "demos/BLACK DREAMS_DEMO.mp3"
+      },
+      "art": null,
+      "lyrics": {
+        "source": "lyrics/12.txt",
+        "sync": "lyrics/12.sync.json",
+        "from": "black tapes lyrics.zip → Black dreams.pdf"
+      },
+      "note": null,
+      "video": null,
+      "visual": null
+    },
+    {
+      "number": 13,
+      "title": "My G",
+      "artist": null,
+      "audio": {
+        "file": "demos/MY G_DEMO.mp3"
+      },
+      "art": null,
+      "lyrics": {
+        "source": "lyrics/13.txt",
+        "sync": "lyrics/13.sync.json",
+        "from": "black tapes lyrics.zip → My G.pdf"
+      },
+      "note": null,
+      "video": null,
+      "visual": null
+    },
+    {
+      "number": 14,
+      "title": "Sunshine",
+      "artist": null,
+      "audio": {
+        "file": "demos/sunshine_demo.mp3"
+      },
+      "art": null,
+      "lyrics": {
+        "source": "lyrics/14.txt",
+        "sync": "lyrics/14.sync.json",
+        "from": "black tapes lyrics.zip → Sunshine.pdf"
+      },
+      "note": null,
+      "video": null,
+      "visual": null
+    },
+    {
+      "number": 15,
+      "title": "Nadai Kurap",
+      "artist": "Black People Muziq ft Rix Protoje",
+      "audio": {
+        "file": "Nadai Kurap.mp3",
+        "master": "Nadai Kurap.wav",
+        "package_master": false,
+        "alternate": "demos/Nadai kurap_demo.mp3"
+      },
+      "art": null,
+      "lyrics": {
+        "source": "lyrics/15.txt",
+        "sync": "lyrics/15.sync.json",
+        "from": "black tapes lyrics.zip → Nadai kurap.pdf"
+      },
+      "note": {
+        "title": "Note from the artist",
+        "text": "(Placeholder — the artist's own words for this room go here, set in release.json under tracks[].note.)",
+        "placeholder": true
+      },
+      "video": null,
+      "visual": null
+    },
+    {
+      "number": 16,
+      "title": "Beezwax Freestyle",
+      "artist": "Black People Muziq ft Fello Mjufy",
+      "audio": {
+        "file": "demos/beezwax_demo.mp3"
       },
       "art": null,
       "lyrics": null,
@@ -89,153 +319,30 @@
       "visual": null
     },
     {
-      "number": 5,
-      "title": null,
-      "artist": null,
-      "audio": null,
-      "art": null,
-      "lyrics": null,
-      "note": null,
-      "video": null,
-      "visual": null
-    },
-    {
-      "number": 6,
-      "title": null,
-      "artist": null,
-      "audio": null,
-      "art": null,
-      "lyrics": null,
-      "note": null,
-      "video": null,
-      "visual": null
-    },
-    {
-      "number": 7,
-      "title": null,
-      "artist": null,
-      "audio": null,
-      "art": null,
-      "lyrics": null,
-      "note": null,
-      "video": null,
-      "visual": null
-    },
-    {
-      "number": 8,
-      "title": null,
-      "artist": null,
-      "audio": null,
-      "art": null,
-      "lyrics": null,
-      "note": null,
-      "video": null,
-      "visual": null
-    },
-    {
-      "number": 9,
-      "title": null,
-      "artist": null,
-      "audio": null,
-      "art": null,
-      "lyrics": null,
-      "note": null,
-      "video": null,
-      "visual": null
-    },
-    {
-      "number": 10,
-      "title": null,
-      "artist": null,
-      "audio": null,
-      "art": null,
-      "lyrics": null,
-      "note": null,
-      "video": null,
-      "visual": null
-    },
-    {
-      "number": 11,
-      "title": null,
-      "artist": null,
-      "audio": null,
-      "art": null,
-      "lyrics": null,
-      "note": null,
-      "video": null,
-      "visual": null
-    },
-    {
-      "number": 12,
-      "title": null,
-      "artist": null,
-      "audio": null,
-      "art": null,
-      "lyrics": null,
-      "note": null,
-      "video": null,
-      "visual": null
-    },
-    {
-      "number": 13,
-      "title": null,
-      "artist": null,
-      "audio": null,
-      "art": null,
-      "lyrics": null,
-      "note": null,
-      "video": null,
-      "visual": null
-    },
-    {
-      "number": 14,
-      "title": null,
-      "artist": null,
-      "audio": null,
-      "art": null,
-      "lyrics": null,
-      "note": null,
-      "video": null,
-      "visual": null
-    },
-    {
-      "number": 15,
-      "title": null,
-      "artist": null,
-      "audio": null,
-      "art": null,
-      "lyrics": null,
-      "note": null,
-      "video": null,
-      "visual": null
-    },
-    {
-      "number": 16,
-      "title": null,
-      "artist": null,
-      "audio": null,
-      "art": null,
-      "lyrics": null,
-      "note": null,
-      "video": null,
-      "visual": null
-    },
-    {
       "number": 17,
-      "title": null,
+      "title": "Nakili",
       "artist": null,
-      "audio": null,
+      "audio": {
+        "file": "Nakili.mp3",
+        "alternate": "demos/nakili_demo.mp3"
+      },
       "art": null,
-      "lyrics": null,
+      "lyrics": {
+        "source": "lyrics/17.txt",
+        "sync": "lyrics/17.sync.json",
+        "from": "black tapes lyrics.zip → Nakili.pdf"
+      },
       "note": null,
       "video": null,
       "visual": null
     },
     {
       "number": 18,
-      "title": null,
+      "title": "Boombox Freestyle",
       "artist": null,
-      "audio": null,
+      "audio": {
+        "file": "demos/BOOMBOX_DEMO.mp3"
+      },
       "art": null,
       "lyrics": null,
       "note": null,
@@ -244,22 +351,34 @@
     },
     {
       "number": 19,
-      "title": null,
+      "title": "Brathe Akicall",
       "artist": null,
-      "audio": null,
+      "audio": {
+        "file": "demos/bratha akicall_demo.mp3"
+      },
       "art": null,
-      "lyrics": null,
+      "lyrics": {
+        "source": "lyrics/19.txt",
+        "sync": "lyrics/19.sync.json",
+        "from": "black tapes lyrics.zip → Brathe akicall.pdf"
+      },
       "note": null,
       "video": null,
       "visual": null
     },
     {
       "number": 20,
-      "title": null,
+      "title": "Mouth",
       "artist": null,
-      "audio": null,
+      "audio": {
+        "file": "demos/MOUTH_DEMO.mp3"
+      },
       "art": null,
-      "lyrics": null,
+      "lyrics": {
+        "source": "lyrics/20.txt",
+        "sync": "lyrics/20.sync.json",
+        "from": "black tapes lyrics.zip → Mouth.pdf"
+      },
       "note": null,
       "video": null,
       "visual": null
@@ -275,10 +394,10 @@
     {
       "floor": 1,
       "title": "You found it",
-      "message": "Sample reward. Replace this text, the code and where to use it in release.json under eggs.",
-      "code": "TAPES-SAMPLE-10",
-      "where": "Name the store or ticketing page where this code works.",
-      "sample": true
+      "message": "30% off with this code — merch and apparel at streetlegal.shop, and on the ticketing site (to be announced).",
+      "code": "BLKTPS001",
+      "value": "30% off",
+      "where": "streetlegal.shop (merch & apparel) · ticketing site TBA"
     }
   ],
   "gallery": {

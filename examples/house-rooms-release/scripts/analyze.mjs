@@ -18,7 +18,8 @@ function perSecond(e) { const fps = SR / HOP, n = Math.floor(e.length / fps), o 
 function flux(e) { const f = new Float32Array(e.length); for (let i = 1; i < e.length; i++) f[i] = Math.max(0, e[i] - e[i - 1]); return f; }
 function tempo(f) { const fps = SR / HOP; let best = 0, bl = 0; for (let bpm = 60; bpm <= 180; bpm += 0.5) { const lag = 60 / bpm * fps; let s = 0; for (let i = 0; i + lag * 4 < f.length; i += 2) { const a = f[i]; s += a * (f[Math.round(i + lag)] + 0.5 * f[Math.round(i + lag * 2)] + 0.25 * f[Math.round(i + lag * 4)]); } if (s > best) { best = s; bl = bpm; } } return bl; }
 const out = {};
-for (const name of readdirSync(join(ROOT, 'source-audio')).filter(f => /\.(mp3|wav|flac|m4a)$/i.test(f)).sort()) {
+// recursive, keyed by the path under source-audio/ (e.g. "demos/MY G_DEMO.mp3"), which is what release.json names
+for (const name of readdirSync(join(ROOT, 'source-audio'), { recursive: true }).map(String).filter(f => /\.(mp3|wav|flac|m4a)$/i.test(f) && !f.split('/').some((p) => p.startsWith('.'))).sort()) {
   const file = join(ROOT, 'source-audio', name);
   const full = env(pcm(file)), low = env(pcm(file, 'lowpass=f=120')), high = env(pcm(file, 'highpass=f=3500')), mid = env(pcm(file, 'bandpass=f=1000:w=1400'));
   const sFull = perSecond(full), sLow = perSecond(low), sHigh = perSecond(high);

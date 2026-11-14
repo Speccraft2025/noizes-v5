@@ -6,7 +6,7 @@ import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 const ROOT = fileURLToPath(new URL('..', import.meta.url)).replace(/\/$/, ''), STUDIO = join(ROOT, '..', '..', 'studio');
-const NZ = join(ROOT, 'dist', 'The-House-That-Remembered-Us-Rooms.nz');
+const NZ = join(ROOT, 'dist', 'BLACK-TAPES.nz');
 const JSZip = createRequire(join(STUDIO, 'package.json'))('jszip');
 const { validateNzArchive } = await import(pathToFileURL(join(STUDIO, 'src/lib/domain/package-validation.js')));
 const { prepareNzForViewer } = await import(pathToFileURL(join(STUDIO, 'src/lib/utils/viewer.js')));
@@ -33,7 +33,7 @@ if (!/connect-src 'none'/.test(html)) errors.push('missing connect-src none poli
 // the one permitted network origin: the YouTube player, opened only when the listener taps a room's screen
 const frames = [...html.matchAll(/frame-src ([^;"]+)/g)].map((m) => m[1].trim());
 if (frames.some((f) => f !== 'https://www.youtube-nocookie.com')) errors.push(`unexpected frame-src: ${frames.join(', ')}`);
-if (frames.length) console.log(`online video: frame-src limited to ${frames[0]} (tap-to-play only; songs and house stay offline)`);
+if (frames.length) console.log(`online video: frame-src limited to ${frames[0]} (tap-to-play only; songs and rooms stay offline)`);
 if (urls.length) console.log(`note: ${urls.length} URL-like string(s) inside the bundled runtime (comments/namespaces, never requested): ${[...new Set(urls)].slice(0, 4).join(' ')}`);
 if (errors.length) { console.error('\nINVALID\n' + errors.join('\n')); process.exit(1); }
 console.log(`\nVALID · ${result.summary.passed} passed · ${result.summary.warned} warnings · ${result.summary.failed} failed · viewer resources: ${prepared.resources.length} · ${(bytes.length / 1048576).toFixed(1)} MB`);

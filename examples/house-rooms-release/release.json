@@ -1,11 +1,11 @@
 {
-  "release_id": "nz-house-rooms-test-001",
-  "edition_id": "house-rooms-test-edition",
-  "copy_id": "house-rooms-test-copy-001",
-  "title": "The House That Remembered Us",
+  "release_id": "nz-black-tapes-dev-001",
+  "edition_id": "black-tapes-dev-edition",
+  "copy_id": "black-tapes-dev-copy-001",
+  "title": "BLACK TAPES\u2014",
   "primary_artist": "",
   "year": "2026",
-  "description": "A test release in a four-floor house: a corridor on every floor and a room for each song.",
+  "description": "BLACK TAPES\u2014: twenty tracks, twenty rooms, four floors. Development build.",
   "cover_source": "source-art/1.webp",
   "tracks": [
     {
@@ -66,7 +66,7 @@
       "room": 7,
       "title": "You found it",
       "message": "Sample reward. Replace this text, the code and where to use it in release.json under eggs.",
-      "code": "HOUSE-SAMPLE-10",
+      "code": "TAPES-SAMPLE-10",
       "where": "Name the store or ticketing page where this code works.",
       "sample": true
     }
@@ -74,11 +74,11 @@
   "frames": [
     {
       "source": "source-art/1.webp",
-      "caption": "The house at dusk"
+      "caption": "Placeholder still 1"
     },
     {
       "source": "source-art/2.webp",
-      "caption": "The corridor"
+      "caption": "Placeholder still 2"
     },
     {
       "source": "source-art/3.webp",

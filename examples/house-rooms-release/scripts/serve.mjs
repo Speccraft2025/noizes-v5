@@ -4,8 +4,8 @@ import { createServer } from 'node:http';
 import { createReadStream, statSync } from 'node:fs';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
-const ROOT = join(fileURLToPath(new URL('..', import.meta.url)), 'build', 'The-House-That-Remembered-Us-Rooms');
-const NZ = join(fileURLToPath(new URL('..', import.meta.url)), 'dist', 'The-House-That-Remembered-Us-Rooms.nz');
+const ROOT = join(fileURLToPath(new URL('..', import.meta.url)), 'build', 'BLACK-TAPES');
+const NZ = join(fileURLToPath(new URL('..', import.meta.url)), 'dist', 'BLACK-TAPES.nz');
 const PORT = Number(process.argv[2] || process.env.PORT || 4311);
 const TYPES = { '.html': 'text/html; charset=utf-8', '.json': 'application/json', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.flac': 'audio/flac', '.m4a': 'audio/mp4', '.jpg': 'image/jpeg', '.png': 'image/png', '.txt': 'text/plain; charset=utf-8' };
 createServer((req, res) => {

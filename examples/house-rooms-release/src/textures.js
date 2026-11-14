@@ -1,4 +1,4 @@
-/* The House That Remembered Us — procedural textures.
+/* BLACK TAPES— — procedural textures.
    Every surface is drawn at boot on a 2D canvas, so the package ships no image
    assets for the scene and nothing can be blocked by file:// or sandbox CORS. */
 function makeRng(seed) { return () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296; }

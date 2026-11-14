@@ -1,6 +1,6 @@
-/* The House That Remembered Us — the building (four floors, twenty rooms).
+/* BLACK TAPES— — the building (four floors, twenty rooms, one per track).
    Built for speed: only the corridor and the room you are in (or walking to) exist at
-   any moment, and the whole house is lit by one fixed set of lights — a hemisphere, one
+   any moment, and the whole building is lit by one fixed set of lights — a hemisphere, one
    downlight and three point lights — that are moved to wherever you are. Light counts
    never change, so nothing recompiles as you walk.
    Metres, y up. A corridor runs along -Z from the front (z=4) to the end door (z=-12);

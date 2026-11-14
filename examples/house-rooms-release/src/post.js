@@ -1,4 +1,4 @@
-/* The House That Remembered Us — the finish.
+/* BLACK TAPES— — the finish.
    The scene is drawn into a floating-point buffer, lamps bleed into a soft glow
    (a small down/up-sampled bloom chain), and one last pass does the film work:
    tone mapping, a restrained colour grade, vignette and fine grain.

@@ -1,4 +1,4 @@
-/* The House That Remembered Us — sound.
+/* BLACK TAPES— — sound.
    One deck per song. The app only ever states a wish: "this track, at this
    clarity" (0 = muffled behind a door, 1 = in the room). The engine walks every
    deck toward that wish each frame and enforces the one rule that matters:
@@ -59,7 +59,7 @@ function createAudioEngine(tracks, saved) {
     }
     E.decks = tracks.map(makeDeck);
   };
-  // Must run inside the "Enter house" gesture: resumes the context and unlocks every element.
+  // Must run inside the "Enter experience" gesture: resumes the context and unlocks every element.
   E.unlock = function () {
     if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {});
     const jobs = E.decks.map((d) => {

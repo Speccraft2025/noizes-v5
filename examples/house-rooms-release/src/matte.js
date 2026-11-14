@@ -1,8 +1,8 @@
-/* The House That Remembered Us — rendition projection (proof on the entrance).
+/* BLACK TAPES— — rendition projection (proof on the entrance).
    A finished image is projected from the spot where you stand onto simple
    stand-in geometry (forecourt, steps, porch, facade). Standing still you see
    the image exactly; walking in, the surfaces slide against each other so it has
-   depth, and it dissolves into the live house before the door.
+   depth, and it dissolves into the live scene before the door.
    o = { pos, look, vfov, aspect, planes } with planes in world metres. */
 function createMatte(scene, src, o) {
   const cam = new THREE.PerspectiveCamera(o.vfov, o.aspect, 0.1, 500);

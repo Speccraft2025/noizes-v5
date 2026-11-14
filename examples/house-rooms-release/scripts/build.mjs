@@ -7,7 +7,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url)).replace(/\/$/, '');
-const NAME = 'The-House-That-Remembered-Us-Rooms';
+const NAME = 'BLACK-TAPES';
 const PKG = join(ROOT, 'build', NAME), OUT = join(ROOT, 'dist', `${NAME}.nz`);
 const sha = (b) => createHash('sha256').update(b).digest('hex');
 const json = (v) => JSON.stringify(v, null, 2) + '\n';
@@ -52,12 +52,16 @@ if (cfg.cover_source) {
 
 // --- experience.html ---
 const read = (f) => readFile(join(ROOT, 'src', f), 'utf8');
+const intro = await read('intro.js');
 const runtime = (await Promise.all(['textures.js', 'world.js', 'post.js', 'matte.js', 'audio.js', 'app.js'].map(read))).join('\n');
 const resumeKey = `nz-release-resume:${cfg.release_id}:${cfg.edition_id}:${cfg.copy_id}`;
 const roomCount = (cfg.rooms && cfg.rooms.count) || runtimeTracks.length, assign = cfg.rooms && cfg.rooms.assign;
 const rooms = Array.from({ length: roomCount }, (_, i) => ({ track: assign && assign[i] ? assign[i] - 1 : i % runtimeTracks.length }));
-const config = { release: { id: cfg.release_id, title: cfg.title, artist: cfg.primary_artist || '' }, resumeKey, tracks: runtimeTracks, rooms, notes: cfg.notes || {}, eggs: cfg.eggs || [], frames: [] };
-// corridor pictures: stills are scaled down; a GIF (or an 'animate' stand-in) becomes a 4x4 sheet of frames the house steps through
+// the splash shows the supplied cover full screen; inlined so it paints before anything else loads (viewer sandbox, http and file://)
+let coverData = null;
+if (cfg.cover_source) { const tmp = join(ROOT, 'build', 'cover-splash.jpg'); execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', join(ROOT, cfg.cover_source), '-vf', "scale='min(1400,iw)':-2", '-q:v', '4', tmp]); coverData = 'data:image/jpeg;base64,' + (await readFile(tmp)).toString('base64'); await rm(tmp); }
+const config = { release: { id: cfg.release_id, title: cfg.title, artist: cfg.primary_artist || '' }, cover: coverData, resumeKey, tracks: runtimeTracks, rooms, notes: cfg.notes || {}, eggs: cfg.eggs || [], frames: [] };
+// corridor pictures: stills are scaled down; a GIF (or an 'animate' stand-in) becomes a 4x4 sheet of frames the runtime steps through
 for (const [i, f] of (cfg.frames || []).entries()) {
   const tmp = join(ROOT, 'build', `frame-${i}.jpg`), src = join(ROOT, f.source), isGif = /\.gif$/i.test(f.source);
   if (f.animate || isGif) {
@@ -78,31 +82,31 @@ for (const [stop, m] of Object.entries(cfg.mattes || {})) {
 }
 const css = await read('styles.css');
 let html = await read('experience.html');
-html = html.replace('/* HOUSE_CSS */', () => css).replace('/* HOUSE_CONFIG */', () => JSON.stringify(config).replace(/</g, '\\u003c')).replace('/* THREE_RUNTIME */', () => threeRuntime).replace('/* HOUSE_RUNTIME */', () => runtime.replace(/<\/script/gi, '<\\/script'));
+html = html.replace('/* NZ_CSS */', () => css).replace('/* NZ_CONFIG */', () => JSON.stringify(config).replace(/</g, '\\u003c')).replace('/* NZ_INTRO */', () => intro.replace(/<\/script/gi, '<\\/script')).replace('/* THREE_RUNTIME */', () => threeRuntime).replace('/* NZ_RUNTIME */', () => runtime.replace(/<\/script/gi, '<\\/script'));
 if (/<(?:script|link)\b[^>]+(?:src|href)=["']https?:\/\//i.test(html)) throw new Error('external runtime dependency');
 await put(join(PKG, 'experience.html'), html);
-await component({ scope: 'release', type: 'experience', role: 'house_rooms_runtime', mime: 'text/html' }, 'experience.html');
+await component({ scope: 'release', type: 'experience', role: 'tape_rooms_runtime', mime: 'text/html' }, 'experience.html');
 
 // --- release documents ---
 const now = new Date().toISOString(), total = tracks.reduce((s, t) => s + t.duration_ms, 0);
 const release = { release_id: cfg.release_id, release_type: 'ep', title: cfg.title, primary_artist: cfg.primary_artist || '', year: cfg.year, genre: [], language: [], track_count: tracks.length, disc_count: 1, total_duration_ms: total, description: cfg.description };
 const inventory = components.map((c) => `${c.path}:${c.sha256}:${c.size}`).sort().join('\n');
-await put(join(PKG, 'experience.json'), json({ schema_version: '4.0.0', type: 'house-rooms', entry: 'experience.html', release_id: cfg.release_id, default_mode: 'house', fallback_mode: 'simple-player', reduced_motion_supported: true, navigation: 'first-person, guided between stations', rooms: tracks.map((t) => ({ track_id: t.track_id, room: t.room })), analysis: 'analysis/analysis.json', interaction: { start: '"Enter house" unlocks audio in one gesture', movement: 'tap or click a door; drag or arrow keys to look', keyboard: '1-3 rooms, 0 corridor, Esc back, Space play/pause, T track list' } }));
-await put(join(PKG, 'edition.json'), json({ edition_id: cfg.edition_id, name: 'Rooms test edition', copy: '001 / 001', purpose: 'Playable test of a house-as-tracklist release', transferable: false, demo_only: true, commercial_clearance: 'Test build. Not cleared for distribution.' }));
+await put(join(PKG, 'experience.json'), json({ schema_version: '4.0.0', type: 'tape-rooms', entry: 'experience.html', release_id: cfg.release_id, default_mode: 'rooms', fallback_mode: 'simple-player', reduced_motion_supported: true, navigation: 'first-person, guided between stations', rooms: tracks.map((t) => ({ track_id: t.track_id, room: t.room })), analysis: 'analysis/analysis.json', interaction: { start: 'cover, then the start screen; "Enter experience" unlocks audio in one gesture', movement: 'tap or click a door; drag or arrow keys to look', keyboard: '1-3 rooms, 0 corridor, Esc back, Space play/pause, T track list' } }));
+await put(join(PKG, 'edition.json'), json({ edition_id: cfg.edition_id, name: 'BLACK TAPES— development edition', copy: '001 / 001', purpose: 'Playable development build of BLACK TAPES— (one room per track)', transferable: false, demo_only: true, commercial_clearance: 'Test build. Not cleared for distribution.' }));
 await put(join(PKG, 'rights.json'), json({ status: 'unreleased-test', statement: 'Recordings supplied by the release owner for a private test build. No licence is granted by this package.', credit_line: '' }));
 await put(join(PKG, 'credits.json'), json({ records: [], tracks: tracks.map((t) => ({ track_id: t.track_id, linked_release_credit_ids: [] })), note: 'No credits were supplied with the audio files; none have been invented.' }));
 await put(join(PKG, 'authenticity.json'), json({ method: 'sha256-component-inventory', hash: sha(Buffer.from(inventory)), signed: false, release_id: cfg.release_id, edition_id: cfg.edition_id, development_signature: { status: 'placeholder', statement: 'This build is unsigned. The component inventory hash above is the only integrity claim made.' } }));
-await put(join(PKG, 'technical.json'), json({ packager: 'house-rooms builder 1.0.0', built_at: now, offline: true, network_capable: 'optional-video', online_media: (cfg.tracks.filter((t) => t.screen).map((t) => ({ track: t.title, provider: t.screen.provider, video_id: t.screen.video_id, loaded: 'only when the listener taps the screen', host: 'Noizes viewer media overlay, or the experience overlay when served directly' }))), content_security_policy: "default-src 'none'; frame-src https://www.youtube-nocookie.com; connect-src 'none'", runtime_dependencies: [{ name: 'Three.js', version: threeVersion, licence: 'MIT', delivery: 'converted from the local ESM distribution to an inline package-local global' }], renderer: 'WebGL via Three.js; all surface textures are generated on canvas at start-up, so the scene ships no image files', fonts: 'system font stacks only; none bundled', audio: tracks.map((t, i) => ({ track_id: t.track_id, path: runtimeTracks[i].src, delivery: 'supplied file, unmodified' })), fallback: 'Simple player: three native audio elements, one at a time' }));
+await put(join(PKG, 'technical.json'), json({ packager: 'black-tapes builder 2.0.0', built_at: now, offline: true, network_capable: 'optional-video', online_media: (cfg.tracks.filter((t) => t.screen).map((t) => ({ track: t.title, provider: t.screen.provider, video_id: t.screen.video_id, loaded: 'only when the listener taps the screen', host: 'Noizes viewer media overlay, or the experience overlay when served directly' }))), content_security_policy: "default-src 'none'; frame-src https://www.youtube-nocookie.com; connect-src 'none'", runtime_dependencies: [{ name: 'Three.js', version: threeVersion, licence: 'MIT', delivery: 'converted from the local ESM distribution to an inline package-local global' }], renderer: 'WebGL via Three.js; all surface textures are generated on canvas at start-up, so the scene ships no image files', fonts: 'system font stacks only; none bundled', audio: tracks.map((t, i) => ({ track_id: t.track_id, path: runtimeTracks[i].src, delivery: 'supplied file, unmodified' })), fallback: 'Simple player: three native audio elements, one at a time' }));
 await put(join(PKG, 'history.json'), json({ copy: { copy_id: cfg.copy_id, copy_number: 1 }, scope: 'release_copy', simulation: true }));
 await put(join(PKG, 'archive.json'), json({ release, package_contents: components.map(({ component_id, type, role, path }) => ({ component_id, type, role, path })) }));
 await put(join(PKG, 'manifest.json'), json({
   noizes_version: '1.0.0', format: 'noizes', format_version: '5.0', package_type: 'music_release', release,
   tracks: tracks.map(({ room, ...t }) => t), components: components.map((c) => Object.fromEntries(Object.entries(c).filter(([, v]) => v !== undefined))),
-  experience: { entry: 'experience.html', schema: '4.0.0', type: 'house-rooms', default_mode: 'house', fallback_mode: 'simple-player', reduced_motion_supported: true, navigation: 'first-person-guided' },
+  experience: { entry: 'experience.html', schema: '4.0.0', type: 'tape-rooms', default_mode: 'rooms', fallback_mode: 'simple-player', reduced_motion_supported: true, navigation: 'first-person-guided' },
   edition: { path: 'edition.json', edition_id: cfg.edition_id, applies_to: 'release' }, authenticity: { path: 'authenticity.json', method: 'sha256-component-inventory' }, rights: { path: 'rights.json' }, archive: { path: 'archive.json', schema: '1.0.0' }, history: { path: 'history.json', scope: 'release_copy' },
   created_at: now, artist: cfg.primary_artist || '', title: cfg.title, release_id: cfg.release_id, year: cfg.year,
 }));
-await put(join(PKG, 'README-OFFLINE.txt'), `The House That Remembered Us — rooms test edition\n\nOpen this .nz in the Noizes viewer (/open), or unzip it, serve the folder with any static server and open experience.html.\nEverything needed is inside this package. Nothing is fetched from the network.\n`);
+await put(join(PKG, 'README-OFFLINE.txt'), `BLACK TAPES— — development edition\n\nOpen this .nz in the Noizes viewer (/open), or unzip it, serve the folder with any static server and open experience.html.\nEverything needed is inside this package. Nothing is fetched from the network.\n`);
 await mkdir(dirname(OUT), { recursive: true }); await rm(OUT, { force: true });
 execFileSync('zip', ['-q', '-r', '-X', OUT, '.', '-x', '.DS_Store'], { cwd: PKG });
 const size = (await readFile(OUT)).length;

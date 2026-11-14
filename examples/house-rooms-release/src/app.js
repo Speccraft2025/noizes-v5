@@ -1,4 +1,4 @@
-/* The House That Remembered Us — walking, looking, listening.
+/* BLACK TAPES— — walking, looking, listening.
    Places: 'outside', 'hall' (the corridor of the current floor) and rooms 0..N-1.
    Room i is on floor (i / 5 | 0) behind door (i % 5). */
 (function () {
@@ -20,7 +20,7 @@
   let lastSave = '';
   function persist() {
     if (!engine) return;
-    const value = JSON.stringify({ kind: 'house-rooms', positions: engine.positions(), volume: engine.master, reduced, auto, last_room: isRoom(loc) ? loc : null, tips: [...seen], eggs: [...found], audio_path: engine.graph() ? 'webaudio' : 'element' });
+    const value = JSON.stringify({ kind: 'tape-rooms', positions: engine.positions(), volume: engine.master, reduced, auto, last_room: isRoom(loc) ? loc : null, tips: [...seen], eggs: [...found], audio_path: engine.graph() ? 'webaudio' : 'element' });
     if (value === lastSave) return; lastSave = value;
     try { if (window.parent && window.parent !== window) window.parent.postMessage({ type: 'noizes:storage:set', key: CFG.resumeKey, value }, '*'); } catch (e) {}
     try { localStorage.setItem(CFG.resumeKey, value); } catch (e) {}
@@ -72,7 +72,7 @@
     canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); showSimple('The 3D view was interrupted on this device. The songs are all here.'); });
   } catch (err) {
     $('simple-back').hidden = true; document.body.classList.add('no-3d');
-    showSimple('The 3D house could not start on this device, so here are the songs.');
+    showSimple('The 3D experience could not start on this device, so here are the songs.');
     return;
   }
   engine = createAudioEngine(TRACKS, saved); engine.init();
@@ -189,7 +189,7 @@
   function closePanel() { $('panel').hidden = true; $('tracks-btn').setAttribute('aria-expanded', 'false'); }
   $('tracks-btn').addEventListener('click', () => { const open = $('panel').hidden; $('panel').hidden = !open; $('tracks-btn').setAttribute('aria-expanded', String(open)); if (open) { render(); const here = $('track-list').querySelector('button.here') || $('track-list').querySelector('button'); here.focus(); } });
   $('back-btn').addEventListener('click', back);
-  const setReduced = (v) => { reduced = !!v; $('reduce-a').checked = reduced; $('reduce-b').checked = reduced; persist(); };
+  const setReduced = (v) => { reduced = !!v; $('reduce-a').checked = reduced; $('reduce-b').checked = reduced; document.body.classList.toggle('reduce-motion', reduced); persist(); };
   $('reduce-a').addEventListener('change', (e) => setReduced(e.target.checked)); $('reduce-b').addEventListener('change', (e) => setReduced(e.target.checked)); setReduced(reduced); $('auto-box').checked = auto;
   $('play-btn').addEventListener('click', () => { if (isRoom(loc)) engine.toggle(trackOf(loc)); });
   $('replay-btn').addEventListener('click', () => { if (isRoom(loc)) engine.replay(trackOf(loc)); });
@@ -202,6 +202,7 @@
   engine.onstate = () => render();
   engine.onblocked = () => { $('hint').textContent = 'Sound is blocked. Tap Play to start the song.'; };
 
+  if (CFG.release.artist) { $('start-artist').textContent = CFG.release.artist; $('start-artist').hidden = false; }
   $('enter-btn').addEventListener('click', () => {
     if (started) return;
     engine.unlock(); started = true; document.body.classList.add('started'); render(); announce(); coach();
@@ -256,7 +257,7 @@
   });
   for (const id of ['note-view', 'egg-view', 'lift-view']) $(id).addEventListener('click', (e) => { if (e.target === $(id)) closeOverlay($(id)); });
   // The video always plays inside Noizes. In the viewer the viewer itself shows the player (YouTube cannot run inside
-  // the sandbox the house runs in); served on its own, the house shows the player in its own overlay.
+  // the sandbox the experience runs in); served on its own, the experience shows the player in its own overlay.
   const viewerCaps = (window.NZ_VIEWER_STATE && window.NZ_VIEWER_STATE.capabilities) || {};
   const viaViewer = window.parent !== window && Array.isArray(viewerCaps.media_overlay) && viewerCaps.media_overlay.indexOf('youtube') >= 0;
   function openScreen(k) {
@@ -491,8 +492,8 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) persist(); });
 
   setFloor(0);
-  // test hooks: advance the house in fixed steps (used when the page is throttled or headless), and look inside
-  window.__house = {
+  // test hooks: advance the experience in fixed steps (used when the page is throttled or headless), and look inside
+  window.__nz = window.__house = {
     engine, scene, renderer, travel, toFloor, setAuto, openEgg,
     state: () => ({ loc, floor, moving: !!move, to: move && move.to, queue: queue.slice(), lift: !!lift, auto, tier, overlay, rooms: Object.keys(W.rooms), wish: engine.wish, playing: engine.decks.map((d) => !d.el.paused), gains: engine.decks.map((d) => +d.cur.toFixed(3)), times: engine.decks.map((d) => +d.el.currentTime.toFixed(2)), P: engine.decks.map((d) => +d.P.toFixed(2)), graph: engine.graph() }),
     step: (seconds) => { for (let i = 0, n = Math.round(seconds * 30); i < n; i++) tick(1 / 30); },

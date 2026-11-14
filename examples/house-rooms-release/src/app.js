@@ -178,39 +178,49 @@
     let target = tourAt >= 0 && playable(tourAt) ? tourAt : isRoom(here) ? here : firstPlayable();
     if (target >= 0 && engine.deck(ROOMS[target].track).ended) target = nextPlayable(target);
     setAuto(true);
-    if (target < 0) { say('That was the last track, so there is nothing left to tour.'); setAuto(false); return; }
+    if (target < 0) { say('That was the last track, so there is nothing left to tour.', 'salute'); setAuto(false); return; }
     tourAt = target; if (here === target && !move) { const d = engine.deck(ROOMS[target].track); if (d.userPaused) engine.toggle(ROOMS[target].track); } else travel(target);
   }
   function nextTrack() {
     hideTip(); const here = move ? move.to : loc, base = isRoom(here) ? here : tourAt, t = nextPlayable(base);
-    if (t < 0) { say('That was the last track.'); return; } travel(t);
+    if (t < 0) { say('That was the last track.', 'salute'); return; } travel(t);
   }
   $('auto-box').addEventListener('change', (e) => setAuto(e.target.checked));
 
   /* ---------- the guide: one short tip at a time, each shown once ---------- */
   const tips = []; let tipLeft = 0;
-  function tip(id, text, force) { if (!force && seen.has(id)) return; seen.add(id); tips.push(text); }
+  function tip(id, text, force, p) { if (!force && seen.has(id)) return; seen.add(id); tips.push({ text, pose: p }); }
   let guideSticky = false;
+  // BT boy's poses. 'session' is the roll → light → smoke → exhale loop for while a song is on; reduced motion holds one frame.
+  const SESSION = ['roll', 'light', 'smoke', 'exhale']; let poseTimer = 0, poseNow = '';
+  function pose(name) {
+    const P = CFG.mascot && CFG.mascot.poses; if (!P) return; clearInterval(poseTimer); poseTimer = 0;
+    const show = (k) => { if (!P[k] || poseNow === k) return; poseNow = k; const img = $('mascot').firstChild; if (img) { img.src = P[k]; img.dataset.pose = k; } };
+    if (name === 'session') { const seq = SESSION.filter((k) => P[k]); if (!seq.length) return; let i = 0; show(seq[0]); if (!reduced && !lowPower && seq.length > 1) poseTimer = setInterval(() => { if (!document.hidden) show(seq[(i = (i + 1) % seq.length)]); }, 1600); }
+    else show(P[name] ? name : 'wave');
+  }
   // The guide is one compact speech panel. actions = [{ label, run }]; a sticky panel stays until answered or dismissed.
-  function guide(text, actions, sticky) {
+  function guide(text, actions, sticky, p) {
+    if (text && typeof text === 'object') { p = text.pose; text = text.text; }
+    pose(p || (actions && actions.length ? 'shrug' : 'point'));
     $('guide-text').textContent = text; const box = $('guide-actions'); box.replaceChildren();
     (actions || []).forEach((a, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = a.label; if (i === 0) b.className = 'primary'; b.addEventListener('click', a.run); box.appendChild(b); });
     $('guide').hidden = false; guideSticky = !!sticky; tipLeft = sticky ? 0 : 7;
     if (actions && actions.length) box.firstChild.focus({ preventScroll: true });
   }
-  function say(text) { tips.length = 0; guide(text); }
-  function hideTip() { $('guide').hidden = true; tipLeft = 0; guideSticky = false; $('guide-actions').replaceChildren(); }
+  function say(text, p) { tips.length = 0; guide(text, null, false, p || 'shrug'); }
+  function hideTip() { clearInterval(poseTimer); poseTimer = 0; $('guide').hidden = true; tipLeft = 0; guideSticky = false; $('guide-actions').replaceChildren(); }
   $('guide-close').addEventListener('click', hideTip);
   function coach() {
-    if (loc === 'outside') tip('start', 'Tap the front door to step inside. You can drag to look around at any time.');
+    if (loc === 'outside') tip('start', 'Tap the front door to step inside. You can drag to look around at any time.', false, 'wave');
     else if (loc === 'hall') {
-      tip('hall', auto ? 'Each door is a song. The tour will walk you into the first room in a moment, or tap any door to choose for yourself.' : 'Each door is a song. Tap a door to go in.');
-      if (seen.has('room')) tip('lift', FLOORS + ' floors, ' + PER + ' rooms on each. Tap the lift on your left to change floor, or open Tracks to jump to any room.');
-      const e = eggOnFloor(floor) || EGGS.find((q) => q.room != null && ROOMS[q.room] && ROOMS[q.room].floor === floor); if (e && !found.has(e.id)) tip('egg-' + e.id, 'Something is hidden on this floor. Look for a plant that does not belong.');
+      tip('hall', auto ? 'Each door is a song. The tour will walk you into the first room in a moment, or tap any door to choose for yourself.' : 'Each door is a song. Tap a door to go in.', false, 'point');
+      if (seen.has('room')) tip('lift', FLOORS + ' floors, ' + PER + ' rooms on each. Tap the lift on your left to change floor, or open Tracks to jump to any room.', false, 'point');
+      const e = eggOnFloor(floor) || EGGS.find((q) => q.room != null && ROOMS[q.room] && ROOMS[q.room].floor === floor); if (e && !found.has(e.id)) tip('egg-' + e.id, 'Something is hidden on this floor. Look for a plant that does not belong.', false, 'lean');
     } else {
-      tip('room', 'The song plays while you are in its room, and the room moves with it. Tap Corridor to leave.' + (auto ? ' The tour moves on when the song ends.' : ''));
-      if (TRACKS[ROOMS[loc].track].screen) tip('screen', 'This room has a screen. Tap it to watch the video without leaving.');
-      if (NOTES[loc] && NOTES[loc].text) tip('note', 'A note from the artist is pinned in this room. Tap it to read.');
+      tip('room', 'The song plays while you are in its room, and the room moves with it. Tap Corridor to leave.' + (auto ? ' The tour moves on when the song ends.' : ''), false, 'session');
+      if (TRACKS[ROOMS[loc].track].screen) tip('screen', 'This room has a screen. Tap it to watch the video without leaving.', false, 'point');
+      if (NOTES[loc] && NOTES[loc].text) tip('note', 'A note from the artist is pinned in this room. Tap it to read.', false, 'point');
     }
   }
   $('tips-btn').addEventListener('click', () => { seen.clear(); tips.length = 0; hideTip(); closePanel(); coach(); persist(); });
@@ -290,7 +300,11 @@
 
   if (DEV) { const p = CFG.progress || {}; $('dev-badge').textContent = 'DEVELOPMENT BUILD · ' + (p.playable != null ? p.playable : TRACKS.length) + ' OF ' + (p.total || NR) + ' TRACKS'; $('dev-badge').hidden = false; document.body.classList.add('dev'); }
   // pixel-art guide mascot (release.json → mascot). A sprite sheet of N frames in a row steps at its own fps; reduced motion holds frame 1.
-  if (CFG.mascot && CFG.mascot.src) {
+  if (CFG.mascot && CFG.mascot.poses) { // BT boy: one <img>, its pose swapped per moment (see pose())
+    const m = $('mascot'), img = new Image(); img.alt = ''; img.decoding = 'async'; m.replaceChildren(img); m.classList.add('posed');
+    if (CFG.mascot.name) $('guide-name').textContent = CFG.mascot.name, $('guide-name').hidden = false;
+    pose('wave');
+  } else if (CFG.mascot && CFG.mascot.src) {
     const m = $('mascot'), f = CFG.mascot.frames || 1; m.replaceChildren();
     if (f > 1) { const d = document.createElement('div'); d.className = 'mascot-sheet'; d.style.cssText = `width:100%;height:100%;background:url(${CFG.mascot.src}) 0 0/${f * 100}% 100% no-repeat;image-rendering:pixelated;--f:${f};animation:mascot ${(f / (CFG.mascot.fps || 4)).toFixed(2)}s steps(${f - 1}) infinite alternate`; m.appendChild(d); }
     else { const img = new Image(); img.alt = ''; img.src = CFG.mascot.src; m.appendChild(img); }
@@ -372,6 +386,7 @@
   function openEgg(e) {
     if (!e || overlay) return; found.add(e.id); persist();
     $('egg-title').textContent = e.title || 'You found it'; $('egg-text').textContent = e.message || ''; $('egg-code').textContent = e.code || ''; $('egg-where').textContent = e.where || ''; $('egg-copy').textContent = 'Copy code';
+    tip('egg-found-' + e.id, 'Nice find. That code is yours — copy it somewhere safe.', false, 'thumbs');
     openOverlay('egg', $('egg-view'), $('egg-close')); $('live').textContent = 'Hidden reward found. Code: ' + (e.code || '');
   }
   $('egg-close').addEventListener('click', () => closeOverlay($('egg-view')));
@@ -612,7 +627,7 @@
     // the tour
     if (autoDelay >= 0) { if (loc === 'hall' && !move && !lift && !overlay && $('panel').hidden) { autoDelay -= dt; if (autoDelay < 0) { const f0 = nextPlayable(floor * PER - 1), t0 = f0 >= 0 ? f0 : firstPlayable(); tourAt = t0; travel(t0); } } }
     if (auto && isRoom(loc) && !move && !lift && !overlay) {
-      if (engine.deck(trackOf(loc)).ended) { autoWait += dt; if (autoWait > 1.4) { autoWait = 0; const nx = nextPlayable(loc); if (nx >= 0) { tourAt = nx; travel(nx); } else { travel('hall'); tip('tour-end', 'That was the last room, so the tour is over. Wander wherever you like.', true); } } } else autoWait = 0;
+      if (engine.deck(trackOf(loc)).ended) { autoWait += dt; if (autoWait > 1.4) { autoWait = 0; const nx = nextPlayable(loc); if (nx >= 0) { tourAt = nx; travel(nx); } else { travel('hall'); tip('tour-end', 'That was the last room, so the tour is over. Wander wherever you like.', true, 'exhale'); } } } else autoWait = 0;
     }
     // the guide
     if (tipLeft > 0) { tipLeft -= dt; if (tipLeft <= 0) hideTip(); }

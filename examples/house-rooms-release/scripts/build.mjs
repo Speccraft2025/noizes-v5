@@ -116,7 +116,10 @@ for (const s of M.slots) {
   if (s.note && s.note.text) notes[s.roomIndex] = { title: s.note.title || 'Note from the artist', text: s.note.text, placeholder: !!s.note.placeholder };
 }
 let mascot = null;
-if (cfg.mascot && cfg.mascot.source && existsSync(join(ROOT, cfg.mascot.source))) mascot = { src: 'data:image/png;base64,' + (await readFile(join(ROOT, cfg.mascot.source))).toString('base64'), frames: cfg.mascot.frames || 1, fps: cfg.mascot.fps || 4 };
+if (cfg.mascot && cfg.mascot.dir && Array.isArray(cfg.mascot.poses)) { // named poses: <dir>/<pose>.png, each a transparent PNG
+  const poses = {}; for (const p of cfg.mascot.poses) { const f = join(ROOT, cfg.mascot.dir, p + '.png'); if (existsSync(f)) poses[p] = 'data:image/png;base64,' + (await readFile(f)).toString('base64'); else console.warn(`mascot pose ${p} missing (${f})`); }
+  if (Object.keys(poses).length) mascot = { name: cfg.mascot.name || '', poses };
+} else if (cfg.mascot && cfg.mascot.source && existsSync(join(ROOT, cfg.mascot.source))) mascot ={ src: 'data:image/png;base64,' + (await readFile(join(ROOT, cfg.mascot.source))).toString('base64'), frames: cfg.mascot.frames || 1, fps: cfg.mascot.fps || 4 };
 const eggs = (cfg.eggs || []).map((e) => { const o = { ...e }; if (o.track != null) { const s = M.slots.find((q) => q.number === o.track); o.room = s ? s.roomIndex : null; } delete o.track; return o; });
 const progress = { playable: M.playable.length, total: TRACK_COUNT, blockers: M.blockers.length };
 const config = { mode: MODE, progress, release: { id: cfg.release_id, title: cfg.title, artist: cfg.primary_artist || '' }, cover: coverData, mascot, resumeKey, tracks: runtimeTracks, rooms, perFloor: DOORS_PER_FLOOR, notes, eggs, images, corridorArt, npcs: cfg.npcs || null };

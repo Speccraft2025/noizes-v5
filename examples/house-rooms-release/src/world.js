@@ -47,6 +47,15 @@ const ROOM_DEFS = [
   { a: 'terrace', v: 1, name: 'Coral terrace', c: 0xff9a7a, wet: 0.03, tone: 0 },
 ];
 
+// The look of room i: its default layout, or the one release.json asks for (tracks[].visual = { layout, color }).
+function roomDef(i, c) {
+  const base = ROOM_DEFS[i % ROOM_DEFS.length]; if (!c || (!c.layout && !c.color)) return base;
+  const d = Object.assign({}, base);
+  if (c.layout && c.layout !== base.a) { const proto = ROOM_DEFS.find((r) => r.a === c.layout); if (proto) Object.assign(d, { a: proto.a, v: 0, wet: proto.wet, tone: proto.tone }); }
+  if (c.color) d.c = parseInt(c.color.slice(1), 16);
+  return d;
+}
+
 function buildWorld(scene, T, opts = {}) {
   const SHADOW = opts.shadowSize | 0, FLOORS = opts.floors || 4;
   const W = { doors: [], front: [], hits: [], rooms: {}, floor: 0, shadowFrames: 4, gain: { spot: 1, pts: [1, 1, 1] } };
@@ -398,7 +407,7 @@ function buildWorld(scene, T, opts = {}) {
   // Build (once) and show room `index` behind door `slot`. extra = { note: {title,text}, screen: {title,label}, egg: bool }
   W.showRoom = function (index, slot, extra = {}) {
     let R = W.rooms[index]; if (R) return R;
-    const def = ROOM_DEFS[index % ROOM_DEFS.length], geo = slotGeo(slot);
+    const def = extra.def || ROOM_DEFS[index % ROOM_DEFS.length], geo = slotGeo(slot);
     R = W.rooms[index] = { index, slot, g: new THREE.Group(), own: [], hits: [], c: col(def.c), v: def.v || 0, fx: () => {} };
     R.g.position.fromArray(geo.origin); R.g.rotation.y = geo.rot; scene.add(R.g);
     ARCH[def.a](R);

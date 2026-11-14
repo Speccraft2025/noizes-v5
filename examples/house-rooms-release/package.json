@@ -1,11 +1,14 @@
 {
-  "name": "noizes-house-rooms-release",
+  "name": "noizes-black-tapes-release",
   "private": true,
   "type": "module",
   "scripts": {
     "analyze": "node scripts/analyze.mjs",
     "build": "node scripts/build.mjs",
+    "build:production": "node scripts/build.mjs --production",
     "validate": "node scripts/validate.mjs",
-    "serve": "node scripts/serve.mjs"
+    "validate:production": "node scripts/validate.mjs --production",
+    "serve": "node scripts/serve.mjs",
+    "test": "node --test --test-reporter=spec \"test/*.test.mjs\""
   }
 }

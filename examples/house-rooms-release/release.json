@@ -2,36 +2,267 @@
   "release_id": "nz-black-tapes-dev-001",
   "edition_id": "black-tapes-dev-edition",
   "copy_id": "black-tapes-dev-copy-001",
-  "title": "BLACK TAPES\u2014",
+  "title": "BLACK TAPES—",
   "primary_artist": "",
   "year": "2026",
-  "description": "BLACK TAPES\u2014: twenty tracks, twenty rooms, four floors. Development build.",
-  "cover_source": "source-art/1.webp",
+  "description": "BLACK TAPES—: twenty tracks, twenty rooms on four floors, one room per track.",
+  "cover": {
+    "source": "source-art/1.webp",
+    "status": "placeholder",
+    "note": "Stand-in from the earlier test build. Replace with the supplied BLACK TAPES— cover and set status to \"approved\"."
+  },
+  "mascot": {
+    "source": null,
+    "frames": 1,
+    "fps": 4,
+    "note": "Pixel-art guide mascot (PNG, transparent, nearest-neighbour). Not supplied yet; a geometric placeholder is drawn instead."
+  },
   "tracks": [
     {
-      "file": "Ipo siku.mp3",
+      "number": 1,
       "title": "Ipo siku",
-      "artist": ""
+      "artist": null,
+      "audio": {
+        "file": "Ipo siku.mp3"
+      },
+      "art": null,
+      "lyrics": null,
+      "note": {
+        "title": "Note from the artist",
+        "text": "(Placeholder — the artist's own words for this room go here, set in release.json under tracks[].note.)",
+        "placeholder": true
+      },
+      "video": null,
+      "visual": null
     },
     {
-      "file": "Ujuzi ft Fello.mp3",
+      "number": 2,
       "title": "Ujuzi ft Fello",
-      "artist": "",
-      "screen": {
+      "artist": null,
+      "audio": {
+        "file": "Ujuzi ft Fello.mp3"
+      },
+      "art": null,
+      "lyrics": null,
+      "note": {
+        "title": "Note from the artist",
+        "text": "(Placeholder — the artist's own words for this room go here, set in release.json under tracks[].note.)",
+        "placeholder": true
+      },
+      "video": {
         "provider": "youtube",
         "video_id": "oXCxc4EpIzc",
         "label": "Watch the video"
-      }
+      },
+      "visual": null
     },
     {
-      "file": "Nadai Kurap.wav",
+      "number": 3,
       "title": "Nadai Kurap",
-      "artist": ""
+      "artist": null,
+      "audio": {
+        "file": "Nadai Kurap.mp3",
+        "master": "Nadai Kurap.wav",
+        "package_master": false
+      },
+      "art": null,
+      "lyrics": null,
+      "note": {
+        "title": "Note from the artist",
+        "text": "(Placeholder — the artist's own words for this room go here, set in release.json under tracks[].note.)",
+        "placeholder": true
+      },
+      "video": null,
+      "visual": null
     },
     {
-      "file": "Nakili.mp3",
+      "number": 4,
       "title": "Nakili",
-      "artist": ""
+      "artist": null,
+      "audio": {
+        "file": "Nakili.mp3"
+      },
+      "art": null,
+      "lyrics": null,
+      "note": null,
+      "video": null,
+      "visual": null
+    },
+    {
+      "number": 5,
+      "title": null,
+      "artist": null,
+      "audio": null,
+      "art": null,
+      "lyrics": null,
+      "note": null,
+      "video": null,
+      "visual": null
+    },
+    {
+      "number": 6,
+      "title": null,
+      "artist": null,
+      "audio": null,
+      "art": null,
+      "lyrics": null,
+      "note": null,
+      "video": null,
+      "visual": null
+    },
+    {
+      "number": 7,
+      "title": null,
+      "artist": null,
+      "audio": null,
+      "art": null,
+      "lyrics": null,
+      "note": null,
+      "video": null,
+      "visual": null
+    },
+    {
+      "number": 8,
+      "title": null,
+      "artist": null,
+      "audio": null,
+      "art": null,
+      "lyrics": null,
+      "note": null,
+      "video": null,
+      "visual": null
+    },
+    {
+      "number": 9,
+      "title": null,
+      "artist": null,
+      "audio": null,
+      "art": null,
+      "lyrics": null,
+      "note": null,
+      "video": null,
+      "visual": null
+    },
+    {
+      "number": 10,
+      "title": null,
+      "artist": null,
+      "audio": null,
+      "art": null,
+      "lyrics": null,
+      "note": null,
+      "video": null,
+      "visual": null
+    },
+    {
+      "number": 11,
+      "title": null,
+      "artist": null,
+      "audio": null,
+      "art": null,
+      "lyrics": null,
+      "note": null,
+      "video": null,
+      "visual": null
+    },
+    {
+      "number": 12,
+      "title": null,
+      "artist": null,
+      "audio": null,
+      "art": null,
+      "lyrics": null,
+      "note": null,
+      "video": null,
+      "visual": null
+    },
+    {
+      "number": 13,
+      "title": null,
+      "artist": null,
+      "audio": null,
+      "art": null,
+      "lyrics": null,
+      "note": null,
+      "video": null,
+      "visual": null
+    },
+    {
+      "number": 14,
+      "title": null,
+      "artist": null,
+      "audio": null,
+      "art": null,
+      "lyrics": null,
+      "note": null,
+      "video": null,
+      "visual": null
+    },
+    {
+      "number": 15,
+      "title": null,
+      "artist": null,
+      "audio": null,
+      "art": null,
+      "lyrics": null,
+      "note": null,
+      "video": null,
+      "visual": null
+    },
+    {
+      "number": 16,
+      "title": null,
+      "artist": null,
+      "audio": null,
+      "art": null,
+      "lyrics": null,
+      "note": null,
+      "video": null,
+      "visual": null
+    },
+    {
+      "number": 17,
+      "title": null,
+      "artist": null,
+      "audio": null,
+      "art": null,
+      "lyrics": null,
+      "note": null,
+      "video": null,
+      "visual": null
+    },
+    {
+      "number": 18,
+      "title": null,
+      "artist": null,
+      "audio": null,
+      "art": null,
+      "lyrics": null,
+      "note": null,
+      "video": null,
+      "visual": null
+    },
+    {
+      "number": 19,
+      "title": null,
+      "artist": null,
+      "audio": null,
+      "art": null,
+      "lyrics": null,
+      "note": null,
+      "video": null,
+      "visual": null
+    },
+    {
+      "number": 20,
+      "title": null,
+      "artist": null,
+      "audio": null,
+      "art": null,
+      "lyrics": null,
+      "note": null,
+      "video": null,
+      "visual": null
     }
   ],
   "mattes": {
@@ -40,30 +271,9 @@
       "note": "Proof of rendition projection using the supplied exterior reference image."
     }
   },
-  "notes": {
-    "0": {
-      "title": "Note from the artist",
-      "text": "(Placeholder \u2014 the artist's own words for this room go here, set in release.json under notes.)",
-      "placeholder": true
-    },
-    "1": {
-      "title": "Note from the artist",
-      "text": "(Placeholder \u2014 the artist's own words for this room go here, set in release.json under notes.)",
-      "placeholder": true
-    },
-    "2": {
-      "title": "Note from the artist",
-      "text": "(Placeholder \u2014 the artist's own words for this room go here, set in release.json under notes.)",
-      "placeholder": true
-    }
-  },
-  "rooms": {
-    "count": 20,
-    "note": "Rooms are filled by cycling through the tracks in order. Give a list under 'assign' (track numbers, 1-based) to place songs by hand."
-  },
   "eggs": [
     {
-      "room": 7,
+      "floor": 1,
       "title": "You found it",
       "message": "Sample reward. Replace this text, the code and where to use it in release.json under eggs.",
       "code": "TAPES-SAMPLE-10",
@@ -71,34 +281,71 @@
       "sample": true
     }
   ],
-  "frames": [
-    {
-      "source": "source-art/1.webp",
-      "caption": "Placeholder still 1"
-    },
-    {
-      "source": "source-art/2.webp",
-      "caption": "Placeholder still 2"
-    },
-    {
-      "source": "source-art/3.webp",
-      "crop": "iw/3:ih:0:0",
-      "caption": "Amber room study"
-    },
-    {
-      "source": "source-art/2.webp",
-      "animate": true,
-      "caption": "Moving picture (stand-in for a GIF)"
-    },
-    {
-      "source": "source-art/3.webp",
-      "crop": "iw/3:ih:iw/3:0",
-      "caption": "Blue room study"
-    },
-    {
-      "source": "source-art/3.webp",
-      "crop": "iw/3:ih:2*iw/3:0",
-      "caption": "Green room study"
-    }
-  ]
+  "gallery": {
+    "note": "Stills and GIFs for approved surfaces. Placement is deterministic (same on every build and session). placements: corridor and/or room; optional floors [1-4] / tracks [1-20].",
+    "items": [
+      {
+        "source": "source-art/1.webp",
+        "kind": "still",
+        "placements": [
+          "corridor"
+        ],
+        "placeholder": true
+      },
+      {
+        "source": "source-art/2.webp",
+        "kind": "still",
+        "placements": [
+          "corridor",
+          "room"
+        ],
+        "placeholder": true
+      },
+      {
+        "source": "source-art/3.webp",
+        "crop": "iw/3:ih:0:0",
+        "kind": "still",
+        "placements": [
+          "corridor",
+          "room"
+        ],
+        "placeholder": true
+      },
+      {
+        "source": "source-art/2.webp",
+        "kind": "still",
+        "animate": true,
+        "placements": [
+          "corridor"
+        ],
+        "placeholder": true,
+        "note": "stand-in for a GIF"
+      },
+      {
+        "source": "source-art/3.webp",
+        "crop": "iw/3:ih:iw/3:0",
+        "kind": "still",
+        "placements": [
+          "corridor",
+          "room"
+        ],
+        "placeholder": true
+      },
+      {
+        "source": "source-art/3.webp",
+        "crop": "iw/3:ih:2*iw/3:0",
+        "kind": "still",
+        "placements": [
+          "corridor",
+          "room"
+        ],
+        "placeholder": true
+      }
+    ]
+  },
+  "npcs": {
+    "room": 6,
+    "max": 4,
+    "note": "06—BRASS BAR silhouettes; disabled in low-power mode."
+  }
 }

@@ -3,10 +3,17 @@
    Room i is on floor (i / 5 | 0) behind door (i % 5). */
 (function () {
   const CFG = window.NZ_CONFIG, $ = (id) => document.getElementById(id), QS = new URLSearchParams(location.search);
+  // Strictly one room per track: room i holds track slot CFG.rooms[i].n. A slot whose audio has not been supplied is a
+  // sealed door (development builds only — production builds refuse to exist without all twenty).
   const TRACKS = CFG.tracks, PER = PLAN.SLOTS.length, NR = Math.min((CFG.rooms || []).length, ROOM_DEFS.length), FLOORS = Math.max(1, Math.ceil(NR / PER));
-  const ROOMS = []; for (let i = 0; i < NR; i++) ROOMS.push({ i, def: ROOM_DEFS[i], name: ROOM_DEFS[i].name, track: CFG.rooms[i].track, floor: (i / PER) | 0, slot: i % PER });
+  const DEV = CFG.mode !== 'production';
+  const ROOMS = []; for (let i = 0; i < NR; i++) { const c = CFG.rooms[i] || { n: i + 1, track: -1 }, def = roomDef(i, c); ROOMS.push({ i, n: c.n, def, name: def.name, track: c.track, open: c.track >= 0, art: c.art == null ? null : c.art, floor: (i / PER) | 0, slot: i % PER }); }
+  const playable = (i) => i >= 0 && i < NR && ROOMS[i].open;
+  const nextPlayable = (from) => { for (let k = from + 1; k < NR; k++) if (playable(k)) return k; return -1; };
+  const firstPlayable = () => nextPlayable(-1);
+  const roomTitle = (r) => (r.open ? TRACKS[r.track].title : 'Awaiting audio');
   const NOTES = CFG.notes || {}, EGGS = (CFG.eggs || []).map((e, id) => Object.assign({ id }, e));
-  const isRoom = (k) => typeof k === 'number', trackOf = (k) => (isRoom(k) ? ROOMS[k].track : -1);
+  const isRoom = (k) => typeof k === 'number', trackOf = (k) => (isRoom(k) && ROOMS[k] ? ROOMS[k].track : -1);
   const fmt = (s) => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), two = (n) => String(n).padStart(2, '0');
 
@@ -60,7 +67,7 @@
     scene.environment = buildEnvironment(renderer); scene.environmentIntensity = 0.4;
     camera = new THREE.PerspectiveCamera(58, 1, 0.08, 400); camera.rotation.order = 'YXZ';
     W = buildWorld(scene, buildTextures(), { shadowSize: coarse ? 0 : 1024, env: scene.environment, coolEnv: buildEnvironment(renderer, true), floors: FLOORS, tall: window.innerWidth < window.innerHeight });
-    FRAMES = (CFG.frames || []).map((f) => {
+    FRAMES = (CFG.images || []).map((f) => {
       const img = new Image(), t = new THREE.Texture(img); t.colorSpace = THREE.SRGBColorSpace; if (f.anim) t.repeat.set(1 / f.anim.cols, 1 / f.anim.rows);
       img.onload = () => { t.needsUpdate = true; }; img.src = f.src; return { tex: t, anim: f.anim || null };
     });
@@ -92,24 +99,27 @@
 
   const eggIn = (i) => EGGS.find((e) => e.room === i), eggOnFloor = (f) => EGGS.find((e) => e.room == null && (e.floor || 1) - 1 === f);
   function floorInfo(f) {
-    return { rooms: ROOMS.filter((r) => r.floor === f).map((r) => ({ index: r.i, title: TRACKS[r.track].title, color: r.def.c })), frames: [0, 1, 2, 3].map((k) => (FRAMES.length ? FRAMES[(f * 4 + k) % FRAMES.length] : null)), egg: !!eggOnFloor(f) };
+    const art = (CFG.corridorArt && CFG.corridorArt[f]) || [];
+    return { rooms: ROOMS.filter((r) => r.floor === f).map((r) => ({ index: r.i, n: r.n, title: roomTitle(r), color: r.def.c, open: r.open })), frames: [0, 1, 2, 3].map((k) => (art[k] != null && FRAMES[art[k]] ? FRAMES[art[k]] : null)), egg: !!eggOnFloor(f) };
   }
   function setFloor(f) { floor = f; W.setFloor(f, floorInfo(f)); updateLabels(); }
   const stale = {};
   function showRoom(i) {
     delete stale[i]; const r = ROOMS[i], t = TRACKS[r.track], n = NOTES[i];
-    W.showRoom(i, r.slot, { note: n && n.text ? { title: n.title || 'Note from the artist', text: n.text } : null, screen: t.screen ? { title: t.title, label: t.screen.label || 'Watch the video' } : null, egg: !!eggIn(i) });
+    W.showRoom(i, r.slot, { def: r.def, art: r.art != null && FRAMES[r.art] ? FRAMES[r.art] : null, note: n && n.text ? { title: n.title || 'Note from the artist', text: n.text } : null, screen: t.screen ? { title: t.title, label: t.screen.label || 'Watch the video' } : null, egg: !!eggIn(i) });
   }
 
   // Getting somewhere is a short list of steps: walk to the corridor, take the lift, walk into a room.
   function travel(target) {
     if (!started || simpleMode || overlay) return;
     const cur = move ? move.to : loc, steps = [], f = lift ? lift.to : floor;
+    if (isRoom(target) && !playable(target)) { sealed(target); return; }
     if (isRoom(target)) { const tf = ROOMS[target].floor; if (cur === 'outside') steps.push('hall'); if (tf !== f) { if (isRoom(cur)) steps.push('hall'); steps.push({ floor: tf }); } steps.push(target); }
     else if (target === 'hall') steps.push('hall');
     else { if (isRoom(cur)) steps.push('hall'); if (f !== 0) steps.push({ floor: 0 }); steps.push('outside'); }
     queue = steps; autoDelay = -1; if (!move && !lift) next();
   }
+  function go(i) { travel(i); }
   function toFloor(f) { if (!started || overlay) return; const cur = move ? move.to : loc; queue = cur === 'outside' ? ['hall', { floor: f }] : isRoom(cur) ? ['hall', { floor: f }] : [{ floor: f }]; autoDelay = -1; if (!move && !lift) next(); }
   function next() {
     while (queue.length) {
@@ -130,6 +140,7 @@
     if (loc === 'hall' && auto && !toured && !queue.length) { toured = true; autoDelay = 2.8; }
     next();
   }
+  function sealed(i) { const r = ROOMS[i]; if (!r) return; say('Door ' + two(r.n) + ' is sealed — its audio has not been supplied yet' + (DEV ? ' (development build).' : '.')); }
   const back = () => { const here = move ? move.to : loc; if (isRoom(here)) travel('hall'); else if (here === 'hall') { if (floor === 0) travel('outside'); else openLift(); } };
 
   /* ---------- the tour: on by default, it walks you into each room in order and moves on when its song ends ---------- */
@@ -140,6 +151,7 @@
   /* ---------- the guide: one short tip at a time, each shown once ---------- */
   const tips = []; let tipLeft = 0;
   function tip(id, text, force) { if (!force && seen.has(id)) return; seen.add(id); tips.push(text); }
+  function say(text) { tips.length = 0; $('guide-text').textContent = text; $('guide').hidden = false; tipLeft = 6; }
   function hideTip() { $('guide').hidden = true; tipLeft = 0; }
   $('guide-close').addEventListener('click', hideTip);
   function coach() {
@@ -168,10 +180,10 @@
   const setLabel = (key, a, b, c) => { const el = labels[key]; el.children[0].textContent = a; el.children[1].textContent = b; el.children[2].textContent = c; };
   makeLabel('front', () => travel('hall')); setLabel('front', 'Enter', 'Front door', '');
   makeLabel('lift', () => openLift());
-  for (let k = 0; k < PER; k++) { makeLabel('d' + k, () => { const ri = floor * PER + k; if (ri < NR) travel(ri); }, k); anchors['d' + k] = V(slotGeo(k).label); }
+  for (let k = 0; k < PER; k++) { makeLabel('d' + k, () => { const ri = floor * PER + k; if (ri < NR) go(ri); }, k); anchors['d' + k] = V(slotGeo(k).label); }
   function updateLabels() {
     setLabel('lift', 'Lift', 'Floor ' + (floor + 1) + ' of ' + FLOORS, 'Change floor');
-    for (let k = 0; k < PER; k++) { const r = ROOMS[floor * PER + k]; labels['d' + k].dataset.off = r ? '' : '1'; if (r) setLabel('d' + k, two(r.i + 1), TRACKS[r.track].title, r.name); }
+    for (let k = 0; k < PER; k++) { const r = ROOMS[floor * PER + k]; labels['d' + k].dataset.off = r ? '' : '1'; if (r) { setLabel('d' + k, two(r.n), roomTitle(r), r.open ? r.name : DEV ? 'Sealed · development build' : 'Sealed'); labels['d' + k].classList.toggle('sealed', !r.open); } }
   }
 
   { // the room list, grouped by floor
@@ -181,8 +193,9 @@
       ROOMS.filter((r) => r.floor === f).forEach((r) => {
         const li = document.createElement('li'), b = document.createElement('button'); b.type = 'button'; b.dataset.i = r.i;
         b.innerHTML = '<span class="n"></span><span class="t"><strong></strong><em></em></span><span class="d"></span>';
-        b.querySelector('.n').textContent = two(r.i + 1); b.querySelector('strong').textContent = TRACKS[r.track].title; b.querySelector('.d').textContent = fmt(TRACKS[r.track].duration);
-        b.addEventListener('click', () => travel(r.i)); li.appendChild(b); list.appendChild(li);
+        b.querySelector('.n').textContent = two(r.n); b.querySelector('strong').textContent = roomTitle(r); b.querySelector('.d').textContent = r.open ? fmt(TRACKS[r.track].duration) : '—';
+        if (!r.open) { b.classList.add('sealed'); b.setAttribute('aria-disabled', 'true'); }
+        b.addEventListener('click', () => go(r.i)); li.appendChild(b); list.appendChild(li);
       });
     }
   }
@@ -202,6 +215,7 @@
   engine.onstate = () => render();
   engine.onblocked = () => { $('hint').textContent = 'Sound is blocked. Tap Play to start the song.'; };
 
+  if (DEV) { const p = CFG.progress || {}; $('dev-badge').textContent = 'DEVELOPMENT BUILD · ' + (p.playable != null ? p.playable : TRACKS.length) + ' OF ' + (p.total || NR) + ' TRACKS'; $('dev-badge').hidden = false; document.body.classList.add('dev'); }
   if (CFG.release.artist) { $('start-artist').textContent = CFG.release.artist; $('start-artist').hidden = false; }
   $('enter-btn').addEventListener('click', () => {
     if (started) return;
@@ -212,7 +226,7 @@
   function announce() {
     let text = '';
     if (loc === 'outside') text = 'Front steps at dusk. The front door is ahead.';
-    else if (loc === 'hall') text = 'Corridor, floor ' + (floor + 1) + ' of ' + FLOORS + '. ' + ROOMS.filter((r) => r.floor === floor).map((r) => 'Door ' + (r.i + 1) + ': ' + TRACKS[r.track].title + ', ' + r.name).join('. ') + '.';
+    else if (loc === 'hall') text = 'Corridor, floor ' + (floor + 1) + ' of ' + FLOORS + '. ' + ROOMS.filter((r) => r.floor === floor).map((r) => 'Door ' + two(r.n) + ': ' + (r.open ? TRACKS[r.track].title + ', ' + r.name : 'sealed, audio not supplied')).join('. ') + '.';
     else text = ROOMS[loc].name + '. Now playing ' + TRACKS[trackOf(loc)].title + '.';
     $('live').textContent = text;
   }
@@ -225,13 +239,13 @@
     $('hint').textContent = !started || !idle ? '' : loc === 'outside' ? 'Tap the front door' : loc === 'hall' ? 'Floor ' + (floor + 1) + '  ·  choose a door' + (auto && autoDelay >= 0 ? '  ·  tour starting' : '') : '';
     if (inRoom) {
       const r = ROOMS[loc], t = TRACKS[r.track], d = engine.deck(r.track), paused = d.userPaused || d.ended;
-      $('hud-n').textContent = two(loc + 1) + ' — ' + r.name + ' · floor ' + (r.floor + 1) + (auto ? ' · tour on' : ''); $('hud-title').textContent = t.title; $('hud-artist').textContent = t.artist || '';
+      $('hud-n').textContent = two(r.n) + '—' + r.name + ' · floor ' + (r.floor + 1) + (auto ? ' · tour on' : ''); $('hud-title').textContent = t.title; $('hud-artist').textContent = t.artist || '';
       $('play-btn').textContent = paused ? 'Play' : 'Pause'; $('play-btn').setAttribute('aria-pressed', String(!paused));
       $('seek').max = Math.floor(t.duration); $('note-btn').hidden = !(NOTES[loc] && NOTES[loc].text); $('video-btn').hidden = !t.screen;
     }
     document.querySelectorAll('#track-list button').forEach((b) => {
-      const k = +b.dataset.i, r = ROOMS[k], d = engine.deck(r.track), here = loc === k && !move;
-      b.classList.toggle('here', here); b.querySelector('em').textContent = r.name + (here ? ' · you are here' : d.P > 1 ? ' · resumes at ' + fmt(d.P) : '');
+      const k = +b.dataset.i, r = ROOMS[k], d = r.open ? engine.deck(r.track) : null, here = loc === k && !move;
+      b.classList.toggle('here', here); b.querySelector('em').textContent = !r.open ? 'Sealed — audio not supplied' : r.name + (here ? ' · you are here' : d.P > 1 ? ' · resumes at ' + fmt(d.P) : '');
     });
   }
 
@@ -292,7 +306,7 @@
     if (loc === 'outside') return key === 'front' ? { to: 'hall' } : null;
     if (loc === 'hall') {
       if (rm != null) return null;
-      if (key.indexOf('door:') === 0) { const k = +key.slice(5), ri = floor * PER + k; return ri < NR ? { to: ri, door: k } : null; }
+      if (key.indexOf('door:') === 0) { const k = +key.slice(5), ri = floor * PER + k; return ri < NR ? { to: ri, door: k, manual: true } : null; }
       return key === 'front' ? (floor === 0 ? { to: 'outside' } : null) : key === 'lift' ? { lift: true } : key === 'egg' ? { egg: eggOnFloor(floor) } : null;
     }
     if (rm === loc) return key === 'note' ? { note: loc } : key === 'screen' ? { screen: loc } : key === 'egg' ? { egg: eggIn(loc) } : key === 'exit' ? { to: 'hall' } : null;
@@ -329,7 +343,7 @@
     if (!started) return;
     if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) { if (tag === 'INPUT') return; keys[e.key] = true; e.preventDefault(); return; }
     if (tag === 'INPUT') return;
-    if (e.key >= '1' && e.key <= String(PER)) { const ri = (lift ? lift.to : floor) * PER + (+e.key - 1); if (ri < NR) travel(ri); return; }
+    if (e.key >= '1' && e.key <= String(PER)) { const ri = (lift ? lift.to : floor) * PER + (+e.key - 1); if (ri < NR) go(ri); return; }
     if (e.key === '0' || e.key === 'h' || e.key === 'H') { travel('hall'); return; }
     if (e.key === 'PageUp') { e.preventDefault(); if (floor < FLOORS - 1) toFloor(floor + 1); return; }
     if (e.key === 'PageDown') { e.preventDefault(); if (floor > 0) toFloor(floor - 1); return; }
@@ -428,7 +442,7 @@
     for (const k in stale) { stale[k] -= dt; if (stale[k] <= 0) { delete stale[k]; const i = +k; if (loc !== i && !(move && (move.to === i || move.from === i))) W.hideRoom(i); } }
 
     // what should be heard
-    const focus = !move && !lift && loc === 'hall' ? focusDoor() : -1, focusRoom = focus >= 0 && floor * PER + focus < NR ? floor * PER + focus : -1;
+    const focus = !move && !lift && loc === 'hall' ? focusDoor() : -1, focusRoom = focus >= 0 && playable(floor * PER + focus) ? floor * PER + focus : -1;
     let wish = { track: -1, clarity: 0 }, zone = floor === 0 && camera.position.z > 3.6 ? 'outside' : 'hall', near = 0;
     if (started) {
       if (move) {
@@ -466,9 +480,9 @@
     }
 
     // the tour
-    if (autoDelay >= 0) { if (loc === 'hall' && !move && !lift && !overlay && $('panel').hidden) { autoDelay -= dt; if (autoDelay < 0) { travel(floor * PER < NR ? floor * PER : 0); } } }
+    if (autoDelay >= 0) { if (loc === 'hall' && !move && !lift && !overlay && $('panel').hidden) { autoDelay -= dt; if (autoDelay < 0) { const f0 = nextPlayable(floor * PER - 1); travel(f0 >= 0 ? f0 : firstPlayable()); } } }
     if (auto && isRoom(loc) && !move && !lift && !overlay) {
-      if (engine.deck(trackOf(loc)).ended) { autoWait += dt; if (autoWait > 1.4) { autoWait = 0; if (loc + 1 < NR) travel(loc + 1); else { travel('hall'); tip('tour-end', 'That was the last room, so the tour is over. Wander wherever you like.', true); } } } else autoWait = 0;
+      if (engine.deck(trackOf(loc)).ended) { autoWait += dt; if (autoWait > 1.4) { autoWait = 0; const nx = nextPlayable(loc); if (nx >= 0) travel(nx); else { travel('hall'); tip('tour-end', 'That was the last room, so the tour is over. Wander wherever you like.', true); } } } else autoWait = 0;
     }
     // the guide
     if (tipLeft > 0) { tipLeft -= dt; if (tipLeft <= 0) hideTip(); }
@@ -485,7 +499,7 @@
   function focusDoor() {
     if (hoverDoor >= 0) return hoverDoor;
     let best = -1, bd = 9;
-    for (let k = 0; k < PER; k++) { if (floor * PER + k >= NR) continue; const a = dirAngles(camera.position, anchors['d' + k]), d = Math.abs(wrap(a.yaw - (yaw + lookYaw))); if (d < bd) { bd = d; best = k; } }
+    for (let k = 0; k < PER; k++) { if (!playable(floor * PER + k)) continue; const a = dirAngles(camera.position, anchors['d' + k]), d = Math.abs(wrap(a.yaw - (yaw + lookYaw))); if (d < bd) { bd = d; best = k; } }
     return bd < 0.45 ? best : -1;
   }
   window.addEventListener('pagehide', persist);
@@ -502,7 +516,7 @@
   // ?view=outside | hall | <room number 1..N> shows a silent still of that spot (used for captures; sound is never started). &floor=1..4 picks the corridor.
   const still = QS.get('view');
   if (still) {
-    const ri = /^\d+$/.test(still) ? +still - 1 : -1, where = ri >= 0 && ri < NR ? ri : still === 'hall' ? 'hall' : 'outside';
+    const ri = /^\d+$/.test(still) ? +still - 1 : -1, where = playable(ri) ? ri : still === 'hall' ? 'hall' : 'outside';
     started = true; auto = false; loc = where; document.body.classList.add('started', 'still');
     setFloor(isRoom(where) ? ROOMS[where].floor : where === 'hall' ? clamp((+QS.get('floor') || 1) - 1, 0, FLOORS - 1) : 0); if (isRoom(where)) showRoom(where);
     camera.position.copy(station(where).pos); const a = stationAngles(where); yaw = a.yaw; pitch = a.pitch; lookYaw = parseFloat(QS.get('yaw')) || 0;

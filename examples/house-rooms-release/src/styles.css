@@ -191,3 +191,9 @@ body.reduce-motion * { transition-duration: .01s !important; animation-duration:
 body.still #start, body.still #splash, body.still #skip-intro { display: none; }
 body.still * { transition: none !important; }
 body.bare #top, body.bare #hud, body.bare #labels, body.bare #hint, body.bare #back-btn, body.bare::before, body.bare::after { display: none; }
+
+/* development build markers and sealed (not yet supplied) doors */
+.dev-chip { display: none; margin: 0; padding: 3px 7px; border: 1px dashed rgba(255,190,90,.55); color: #ffcf8a; font-family: var(--mono); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+body.dev .dev-chip { display: inline-block; }
+.door-label.sealed strong { color: var(--dim); font-style: italic; }
+#track-list button.sealed { opacity: .5; cursor: default; }

@@ -4,8 +4,10 @@ import { createServer } from 'node:http';
 import { createReadStream, statSync } from 'node:fs';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
-const ROOT = join(fileURLToPath(new URL('..', import.meta.url)), 'build', 'BLACK-TAPES');
-const NZ = join(fileURLToPath(new URL('..', import.meta.url)), 'dist', 'BLACK-TAPES.nz');
+import { existsSync, readFileSync } from 'node:fs';
+const LAST = join(fileURLToPath(new URL('..', import.meta.url)), 'build', 'last-build.json');
+if (!existsSync(LAST)) { console.error('No build found. Run npm run build first.'); process.exit(1); }
+const { dir: ROOT, nz: NZ } = JSON.parse(readFileSync(LAST, 'utf8'));
 const PORT = Number(process.argv[2] || process.env.PORT || 4311);
 const TYPES = { '.html': 'text/html; charset=utf-8', '.json': 'application/json', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.flac': 'audio/flac', '.m4a': 'audio/mp4', '.jpg': 'image/jpeg', '.png': 'image/png', '.txt': 'text/plain; charset=utf-8' };
 createServer((req, res) => {

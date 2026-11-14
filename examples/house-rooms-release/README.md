@@ -2,7 +2,7 @@
 
 A Noizes release experience for a twenty-track hip-hop/rap album: four floors, five numbered doors per floor, one room per track. It is an offline Three.js / vanilla-JS release builder that emits a `.nz` archive. It is a release-specific experience, not a Studio template. The folder is still named `house-rooms-release` so existing paths (`.claude/launch.json`, specs) keep working.
 
-**Status: development build. 4 of 20 tracks supplied.** `npm run validate -- --production` lists everything still blocking a release (29 items today). The list is under "What the artist still has to supply".
+**Status: development build. 20 of 20 tracks supplied** (Black People Muziq), with the cover, BT boy, lyric text for 18 tracks and the hidden reward (`BLKTPS001`, 30% off at streetlegal.shop and the ticketing site, floor 1). `npm run validate -- --production` lists everything still blocking a release (27 items today: mostly lyric syncs). The list is under "What the artist still has to supply".
 
 ## Commands
 
@@ -61,7 +61,7 @@ The archive schema is unchanged: `manifest.json` (format 5.0, `music_release`), 
 }
 ```
 
-Release-level entries: `cover` (`source` plus `status`, which must be `"approved"` for production), `mascot` (`source` is a PNG and may be a horizontal sprite sheet; `frames`, `fps`), `gallery.items` (stills and GIFs with placement constraints), `npcs` (`room` is a track number, `max` is at most 4), `eggs` (hidden reward; `floor` or `track`), `mattes` (the entrance image).
+Release-level entries: `cover` (`source` plus `status`, which must be `"approved"` for production), `mascot` (`name`, `dir` and `poses`: one transparent PNG per pose, `<dir>/<pose>.png`; the older single `source` PNG or sprite sheet still works), `gallery.items` (stills and GIFs with placement constraints), `npcs` (`room` is a track number, `max` is at most 4), `eggs` (hidden reward; `floor` or `track`), `mattes` (the entrance image).
 
 **Development vs production.** A development build packages whatever audio is usable and labels itself everywhere: page title, start screen badge, top-bar chip, `edition.json`, `technical.json`, the `.nz` filename and `README-OFFLINE.txt`. A production build fails, with one line per problem, while any of these are true: fewer than 20 usable recordings, a missing file, a placeholder cover, note, reward or gallery image, a missing artist, or lyrics that are declared but not fully synced.
 
@@ -81,16 +81,22 @@ When all 20 are in: set `cover.source` to the real cover with `"status": "approv
 
 | Folder | Contents | Status |
 |---|---|---|
-| `source-audio/` | supplied recordings (not committed) | 4 of 20: Ipo siku, Ujuzi ft Fello, Nadai Kurap (MP3 + WAV master), Nakili |
-| `source-art/` | `1.webp` is the cover stand-in and entrance image; `2.webp` and `3.webp` are gallery stills | **all placeholders** from the earlier test build |
-| `art/` (create) | `art/cover.*`, `art/tracks/NN.*`, `art/mascot.png`, gallery stills and GIFs | **nothing supplied yet** |
-| `lyrics/` (created by the tool) | `NN.txt` (artist text), `NN.sync.json` (timings) | **no lyrics supplied yet** |
+| `source-audio/` | supplied recordings (not committed) | **20 of 20.** Four earlier supplied files (Ujuzi ft Fello, Ipo siku, Nadai Kurap + WAV master, Nakili) and 16 from `black-tapes-mp3-demos.zip` in `source-audio/demos/`, byte for byte |
+| `source-art/black-tapes-cover.jpg` | the supplied cover (Black People Muziq · produced by Dboy) | **approved**: the splash and the packaged cover |
+| `source-art/mascot/` | BT boy: the two supplied sheets and the ten poses cut from them | supplied |
+| `source-art/1–3.webp` | `1.webp` is still the entrance (house steps) image; `2.webp` and `3.webp` are gallery stills | gallery stills are **placeholders** from the earlier test build |
+| `art/` (create) | `art/tracks/NN.*` room art, gallery stills and GIFs | **nothing supplied yet** |
+| `lyrics/` | `NN.txt` (artist text, extracted from `black tapes lyrics.zip`), `NN.sync.json` (timings, made by the tool) | text for 18 tracks; **nothing synced yet** |
+
+**Tracklist.** Primary artist **Black People Muziq** on every track; features are written into the track's `artist` (01 Ujuzi and 16 Beezwax Freestyle ft Fello Mjufy, 15 Nadai Kurap ft Rix Protoje). The four tracks that were already in the build keep the files supplied earlier, which differ from the demo versions in the zip (different lengths and, for Ipo Siku, bitrate). Each records its demo as `audio.alternate`; to switch, swap `audio.file` and `audio.alternate` and rebuild.
+
+**Lyric text.** Extracted from each PDF with `pdftotext` and nothing reworded. Three things were removed: the PDF's title line where it had one, section labels on their own line (`Lyrics`, `Chorus`), and repeated blank lines. The PDFs set verses as wrapped paragraphs, so a long "line" is a line of the page, not necessarily a bar; re-break `lyrics/NN.txt` before syncing if you want shorter lines. Not matched to a track: `Nadai kurapt.pdf` (headed "Rap IV ft Fello Mjufy") and `Dreamer.pdf` ("Dreamer 3.0"). Tracks 16 Beezwax Freestyle and 18 Boombox Freestyle therefore have no lyrics; if either PDF belongs to one of them, say which.
 
 **Gallery placement** is deterministic: the same image lands on the same surface on every build and in every session (a seeded hash, the least-used image first, and never the same image twice in a row when there is a choice). There is no per-render randomness. Approved surfaces are the four framed pictures on each corridor floor (16) and one framed wall per room (20; open-air rooms skip it). Each item can be limited with `placements` (`corridor`, `room`), `floors` and `tracks`. GIFs become a 4×4 frame sheet stepped at 6 fps.
 
-**Mascot.** None has been supplied. The guide speech panel shows a **geometric cassette placeholder** drawn in CSS. Supply `art/mascot.png` (pixel art, transparent, any size, rendered with nearest-neighbour scaling; a horizontal sprite sheet with `frames` greater than 1 animates and holds still under reduced motion).
+**Mascot: BT boy.** Ten poses cut from the two supplied sheets (their transparency kept, trimmed, 200 px tall): `wave`, `point`, `shrug`, `salute`, `lean`, `thumbs`, `roll`, `light`, `smoke`, `exhale`. He stands beside the guide panel with a thin light outline so his black limbs read on the dark panel. Each moment picks a pose: wave on the steps, point for doors, the lift, the screen and notes, lean for the hidden-reward hint, shrug for "you exited autoplay" and sealed doors, salute at the last track, thumbs up after finding the reward, exhale when the tour ends. In a room while a song plays, roll → light → smoke → exhale loops every 1.6 s (held on one frame under reduced motion or low-power).
 
-**06—BRASS BAR crowd.** Up to four flat silhouette sprites, generic shapes drawn on canvas (one canvas texture shared by all four). A bartender stands behind the counter so one is visible even on an upright phone. They appear only in track 06's room, only when its audio exists, and never in low-power mode. Track 06 has no audio yet, so they cannot be seen in the current development build.
+**06—BRASS BAR crowd.** Up to four flat silhouette sprites, generic shapes drawn on canvas (one canvas texture shared by all four). A bartender stands behind the counter so one is visible even on an upright phone. They appear only in track 06's room, only when its audio exists, and never in low-power mode. Track 06 is Ipo Siku.
 
 ## Lyrics
 
@@ -110,7 +116,7 @@ In the room, lyrics sit on a tape-label strip above the transport: the current l
 
 ## Experience behaviour
 
-- **Opening.** The supplied cover fills the screen (about 2.6 s), fades to black, then the minimal start screen fades in with "Enter experience", which is the audio-unlock gesture. The **Skip intro** button is focused and labelled; Escape, Enter, Space or a tap also skips. Under reduced motion the cover is shown still, then cuts. When a previous visit was saved, the start screen also offers **Resume NN—TITLE at m:ss**.
+- **Opening.** The supplied cover is shown whole on black (letterboxed on a phone, never cropped) for about 2.6 s, fades to black, then the house steps scene fades in with the start panel along the bottom: the wordmark, Black People Muziq, and "Enter experience", which is the audio-unlock gesture. The **Skip intro** button is focused and labelled; Escape, Enter, Space or a tap also skips. Under reduced motion the cover is shown still, then cuts. When a previous visit was saved, the start screen also offers **Resume NN—TITLE at m:ss**.
 - **Corridor.** Darker and simpler: no bench, plants or front sconces, one brass ceiling line, lacquer doors. Every door carries its number (01–20) on both faces, and sealed doors read SEALED. On entering a floor the numbers light up one after another, and the labels follow in the same order. This is a few colour writes over about 2.6 s, with no per-frame layout.
 - **Guided tour (autoplay).** On by default. It walks into the first track, moves on when each song ends, and takes the lift between floors. **Any deliberate navigation exits it at once**: a door, the track list, the lift, Back, `0`/`H`, `1`–`5`, `PageUp`/`PageDown`, `L`, `Esc`/`Backspace`. Looking around by dragging does not count. The current song keeps its state, and a speech panel says *"You exited autoplay. Resume returns to the guided sequence; Next continues with the next track."* with **Resume tour**, **Next track** and dismiss (×). Nothing auto-plays afterwards: a song that ends stays ended, and the corridor only lets you overhear a door you point at or tab to (it used to play whichever door you faced).
 - **Keys.** `1`–`5` doors · `0`/`H` corridor · `L` lift · `PageUp`/`PageDown` floors · `N` next track · `R` resume tour · `A` tour on/off · `Space` play/pause · `T` tracks · `Esc` back. They are listed in the Tracks panel.
@@ -131,13 +137,15 @@ Measured before (the previous build) and after, in the same desktop Chrome pane 
 | Audio: automation events queued per frame (20 decks) | ~60 | only on change |
 | Audio files fetched up front | all decks (`preload=auto`) | metadata only; the deck being walked to loads |
 | Render loop while the tab is hidden | rAF (browser-paused) | stopped explicitly, one guarded restart |
-| Package size | 81.5 MB | 27.4 MB (see "Media") |
+| Package size | 81.5 MB (4 tracks) | 27.4 MB with 4 tracks; **120 MB with all 20** (see "Media") |
 
 What does the work: only the corridor and the current (or next) room exist; corridor static geometry is merged into one mesh per material; new rooms compile their shaders asynchronously while hidden (shown after compilation or 700 ms at most); DPR is capped at 1.25 on touch devices and 1.5 elsewhere; shadows are off on touch devices; textures are drawn once and cached (door numbers, floor signs); door labels are measured once per text change and moved only when they actually move; the screen canvas redraws at 15 fps; the audio watchdog checks four times a second into a reused buffer; the quality tier steps down by itself (resolution, then the post pass, then resolution again) if a device averages under ~42 fps; low-power mode is available by hand.
 
 ## Media
 
 All audio is the supplied files, byte for byte; the validator checks every packaged track against its source hash. Nothing is transcoded, silently or otherwise. For mobile distribution, Nadai Kurap now plays from the **supplied MP3** (9.6 MB, ~320 kbps). The supplied 24-bit WAV (66 MB) stays declared as its `master` but is **not packaged** (`package_master: false`). The viewer loads every packaged file into memory, so archiving the WAV would cost a phone 66 MB for audio it never plays. The trade-off: listeners hear the supplied MP3 rather than the lossless master. Set `package_master: true` to archive the WAV in the `.nz` (it is still never streamed). The build prints each file's size and bitrate and warns above ~400 kbps.
+
+**All 20 tracks make a 120 MB package** (17 files at ~320 kbps, three demos at 128 kbps). Because the viewer holds every packaged file in memory, that is the main open risk on phones, and it has not been tried on one. If it proves too heavy, the options are smaller supplied files from the artist or an explicitly approved, labelled 256 kbps playback copy per track. Nothing is transcoded until that is decided.
 
 ## Lifecycle, lock screen and browser limits
 
@@ -153,27 +161,23 @@ All audio is the supplied files, byte for byte; the validator checks every packa
 - `npm run validate`: the Studio validator and viewer preparation; release.json validity; every packaged track is its slot's supplied file and the archive bytes match; **no duplicate recordings**; 20 rooms with no track in two rooms; the development label is present; lyric syncs valid against the current text and duration; the creator tool is not shipped; no remote scripts, fetches, beacons or web fonts; `connect-src 'none'`; `frame-src` limited to youtube-nocookie. `validate:production` adds the 20-track gate.
 - `npm run check:runtime`: twenty rooms one per track; Enter starts; the tour enters track 01; a manual door exits autoplay and shows the helper; a song ending in manual mode stays put; sealed doors refuse entry; 160 random doors, lifts, tour toggles and next/resume steps never leave two songs playing and settle with nothing stuck; lyric overlay lines; state saved on hide; one render loop after hide/show/pageshow.
 
-## Checks run (2026-11-14)
+## Checks run (2026-11-14, after the 20-track ingest)
 
 - `npm test`: 23 passed, 0 failed.
-- `npm run build`: development build, 4 of 20 tracks, 27.4 MB. `npm run build:production`: refused with 29 listed blockers (expected).
-- `npm run validate`: valid development package, 24 passed, 1 warning (unsigned local build), 0 failed. `npm run validate:production`: exits 1 with the blocker list (expected).
-- `npm run check:runtime`: passed 10 of 11 runs. One early run reported a failure, but its output was cut short, so the failing check is unknown and it did not recur in the next nine runs. Treat it as a possible flake.
-- Direct preview (Chrome, desktop and 390×844 emulation): intro and skip; start; tour; manual exit with Resume tour / Next track; sealed doors; lyric overlay with injected test lines; reload → Resume; low-power; Resume chip after a simulated refused `play()`; the lyric tool's tap, undo, invalid-time block, save and reopen on a test fixture.
-- Noizes viewer (`/open`, local Studio): the development package opens, the intro runs, Enter works, and the tour walks into 01 with the playhead advancing.
+- `npm run build`: development build, 20 of 20 tracks, 120.0 MB. Production is still refused (27 blockers: lyric syncs, placeholder notes and gallery stills).
+- `npm run validate`: valid development package, 40 passed, 1 warning (unsigned local build), 0 failed. All 20 packaged tracks are identical to their source files.
+- `npm run check:runtime`: passed 8 of 8 runs after a fix. The first run failed with `Cannot read properties of undefined (reading 'isReady')`: a room left while Three.js was still compiling its shaders in the background was disposed mid-compile. A room now waits for its compile to settle before it is disposed. This is probably the unexplained failure seen earlier.
+- Direct preview at 375×812 emulation: the cover splash shows the whole cover, the start panel sits over the house steps scene, Enter works, BT boy waves on the steps, shrugs on the autoplay prompt, and loops the session poses in room 01.
 
-**Not checked:** any physical phone or tablet, iPhone Safari or other mobile browsers, lock-screen behaviour on a real device, the wake lock on a real device, frame rate on anything but the development Mac, and every song played to its end in real time.
+**Not checked:** any physical phone or tablet, iPhone Safari, how a phone copes with the 120 MB package, lock-screen behaviour and the wake lock on a real device, and every song played to its end in real time.
 
 ## What the artist still has to supply
 
-- [ ] Audio, title and artist for tracks **05–20** (16 tracks), as supplied files in `source-audio/`.
-- [ ] `primary_artist` (and per-track artists or features where they differ).
-- [ ] The **BLACK TAPES— cover** (replaces the placeholder `source-art/1.webp`; set `cover.status: "approved"`).
-- [ ] Lyrics text for every track that has them (`lyrics/NN.txt`), then a sync for each.
-- [ ] Artist notes for the rooms (01–03 hold placeholders).
-- [ ] Pixel-art **mascot** (`art/mascot.png`), or confirm the cassette placeholder.
+- [ ] Sync lyrics for the 18 tracks with text (`npm run lyrics:sync -- --track NN`).
+- [ ] Say whether `Rap IV ft Fello Mjufy` or `Dreamer 3.0` are the lyrics for 16 Beezwax Freestyle or 18 Boombox Freestyle.
+- [ ] Confirm the earlier versions of Ujuzi, Ipo Siku, Nadai Kurap and Nakili, not the zip's demos, should be used.
+- [ ] Artist notes for the rooms (01 Ujuzi, 06 Ipo Siku and 15 Nadai Kurap hold placeholders; remove them or write them).
 - [ ] Gallery stills and GIFs, plus optional per-track room art (the current stills are placeholders from the earlier build).
-- [ ] Entrance image (`mattes.outside` still uses the earlier test build's exterior).
-- [ ] The hidden reward's real text, code and where it is redeemed (or remove `eggs`).
 - [ ] A decision on archiving the Nadai Kurap WAV master (`package_master`).
 - [ ] Videos for any other tracks (YouTube ids).
+- [ ] Test the 120 MB package on a real iPhone.

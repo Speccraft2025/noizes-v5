@@ -44,6 +44,7 @@
     H.engine.deck(rooms[open[0]].track).el.currentTime = 2.5; H.step(0.2);
     const ly = [...document.querySelectorAll('#lyrics p')].map((p) => p.textContent);
     ok('lyric reel: two before / current / two after', ly.join('|') === 'SELFTEST A|SELFTEST B|SELFTEST C|SELFTEST D|SELFTEST E', ly.join('|'));
+    const lyR = H.world.rooms[open[0]]; ok('lyric panel hung in the room', !!(lyR && lyR.ly && lyR.ly.grp.visible), lyR && lyR.ly ? 'present' : 'missing');
     // state persisted on hide; loops never stack across hide/show
     const loops0 = H.loops(), desc = Object.getOwnPropertyDescriptor(Document.prototype, 'hidden');
     Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange'));

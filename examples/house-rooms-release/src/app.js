@@ -341,18 +341,21 @@
   }
   /* ---------- lyrics: current line prominent, next queued, previous faded. DOM is touched only when the line changes. ---------- */
   let hudH = 0, lyricLine = -2, lyricTrack = -1;
-  // five-line reel: two faded lines either side of the current one, which sits between two play markers
-  const lyEl = $('lyrics'), lyReel = lyEl.firstElementChild, lyRows = [...lyReel.children], lyText = $('ly-text');
+  // the lyrics are drawn on a glass panel hung in the room (world.js); the same five lines stay in the DOM, visually
+  // hidden, so screen readers and the self-test read the current line as text
+  const lyEl = $('lyrics'), lyRows = [...lyEl.children]; let lyRoom = -1;
   const lineAt = (lines, t) => { let lo = 0, hi = lines.length - 1, r = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (lines[m].t <= t) { r = m; lo = m + 1; } else hi = m - 1; } return r; };
-  function showLyrics(ti) { const L = ti >= 0 && TRACKS[ti].lyrics; lyricTrack = L && L.length ? ti : -1; lyEl.hidden = lyricTrack < 0; }
+  function showLyrics(ti) {
+    const L = ti >= 0 && TRACKS[ti].lyrics; lyricTrack = L && L.length ? ti : -1; lyEl.hidden = lyricTrack < 0;
+    const room = lyricTrack >= 0 ? loc : -1; if (lyRoom >= 0 && lyRoom !== room) W.setLyrics(lyRoom, null); lyRoom = room;
+  }
   function updateLyrics() {
     if (lyricTrack < 0) return;
     const L = TRACKS[lyricTrack].lyrics, d = engine.deck(lyricTrack), t = d.pendingSeek != null ? d.pendingSeek : d.el.currentTime, k = lineAt(L, t + 0.08);
     if (k === lyricLine) return; lyricLine = k;
-    const at = (o) => (k + o >= 0 && k + o < L.length ? L[k + o].text : '');
-    lyRows[0].textContent = at(-2); lyRows[1].textContent = at(-1); lyText.textContent = at(0); lyRows[3].textContent = at(1); lyRows[4].textContent = at(2);
-    lyRows[2].classList.toggle('empty', k < 0);
-    if (!reduced) { lyReel.classList.remove('fresh'); void lyReel.offsetWidth; lyReel.classList.add('fresh'); }
+    const rows = [-2, -1, 0, 1, 2].map((o) => (k + o >= 0 && k + o < L.length ? L[k + o].text : ''));
+    rows.forEach((x, i) => { lyRows[i].textContent = x; });
+    W.setLyrics(lyRoom, rows, k >= 0, reduced);
   }
   $('lyrics-btn').addEventListener('click', () => { lyricsOn = !lyricsOn; persist(); render(); });
   function render() {

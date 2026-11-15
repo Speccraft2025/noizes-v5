@@ -506,6 +506,54 @@ function buildWorld(scene, T, opts = {}) {
     if (R.compiling) R.gone = true; else disposeRoom(R);
   };
   function disposeRoom(R) { R.g.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); R.own.forEach((m) => m.dispose && m.dispose()); }
+  /* ---------- lyric panel: a smoked-glass pane hung in front of where you stand, five lines on it ----------
+     Built on first use. The current line sits between two brass play markers, with two faded lines either side.
+     It is redrawn only when the line changes (and for the 0.32 s roll after that), so texture uploads stay rare. */
+  const LYW = 1024, LYH = 600, LY_FONT = '"Avenir Next","Helvetica Neue",Arial,sans-serif';
+  const LY_ROWS = [{ px: 30, a: 0.26 }, { px: 42, a: 0.58 }, { px: 62, a: 1 }, { px: 42, a: 0.58 }, { px: 30, a: 0.26 }];
+  function lyWrap(g, text, max) { const out = []; let cur = ''; for (const w of String(text).split(/\s+/).filter(Boolean)) { const t = cur ? cur + ' ' + w : w; if (cur && g.measureText(t).width > max) { out.push(cur); cur = w; } else cur = t; } if (cur) out.push(cur); return out; }
+  function lyMark(g, x, y, r, dir) { g.lineWidth = r * 0.2; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.stroke(); g.beginPath(); g.moveTo(x - dir * r * 0.32, y - r * 0.44); g.lineTo(x - dir * r * 0.32, y + r * 0.44); g.lineTo(x + dir * r * 0.5, y); g.closePath(); g.fill(); }
+  function lyricPanel(R) {
+    if (R.ly) return R.ly;
+    const tall = opts.tall, d = tall ? 2.35 : 2.8, w = tall ? 1.5 : 1.9, h = w * LYH / LYW, y = tall ? 1.02 : 1.12;
+    const grp = new THREE.Group(); grp.position.set(0, y, -2.7 - d); grp.rotation.x = 0.04; grp.visible = false; R.g.add(grp); // roomPos is z -2.7; tipped a touch toward your eye
+    const [c, g] = cnv(LYW, LYH), t = own(R, new THREE.CanvasTexture(c)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+    const pane = plane(grp, w, h, own(R, new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, fog: false, toneMapped: false })), 0, 0, 0); pane.renderOrder = 6;
+    bx(grp, -w / 2 - 0.015, w / 2 + 0.015, h / 2, h / 2 + 0.022, -0.012, 0.012, M.brass); // brass top rail, and two fine cables up to the ceiling
+    for (const x of [-w * 0.42, w * 0.42]) bx(grp, x - 0.004, x + 0.004, h / 2 + 0.02, (R.H || 3.2) - y, -0.004, 0.004, M.brass);
+    const st = { rows: ['', '', '', '', ''], live: false, roll: 1, reduced: false };
+    function draw() {
+      g.clearRect(0, 0, LYW, LYH);
+      const bg = g.createLinearGradient(0, 0, 0, LYH); bg.addColorStop(0, 'rgba(6,7,12,.7)'); bg.addColorStop(0.5, 'rgba(4,5,9,.86)'); bg.addColorStop(1, 'rgba(6,7,12,.7)'); g.fillStyle = bg; g.fillRect(0, 0, LYW, LYH);
+      g.strokeStyle = 'rgba(207,164,98,.38)'; g.lineWidth = 2; g.strokeRect(1, 1, LYW - 2, LYH - 2);
+      const maxW = LYW - 190, laid = st.rows.map((text, i) => { g.font = `700 ${LY_ROWS[i].px}px ${LY_FONT}`; const lines = text ? lyWrap(g, text, maxW) : []; return { lines, lh: LY_ROWS[i].px * 1.16, i }; });
+      const hOf = (r) => Math.max(1, r.lines.length) * r.lh, gap = 14, e = 1 - Math.pow(1 - st.roll, 3), shift = (1 - e) * (laid[3].lh + gap);
+      let yc = LYH / 2 - hOf(laid[2]) / 2 + shift, ys = [];
+      ys[2] = yc; ys[1] = yc - gap - hOf(laid[1]); ys[0] = ys[1] - gap - hOf(laid[0]); ys[3] = yc + hOf(laid[2]) + gap; ys[4] = ys[3] + hOf(laid[3]) + gap;
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      for (const r of laid) {
+        const P = LY_ROWS[r.i], a = P.a * (r.i === 2 ? 1 : 0.55 + 0.45 * e); g.font = `700 ${P.px}px ${LY_FONT}`; g.fillStyle = `rgba(${r.i === 2 ? '255,250,240' : '241,232,218'},${a.toFixed(3)})`;
+        g.shadowColor = 'rgba(0,0,0,.7)'; g.shadowBlur = r.i === 2 ? 14 : 8;
+        r.lines.forEach((ln, j) => { const yy = ys[r.i] + r.lh * (j + 0.5); if (yy > -P.px && yy < LYH + P.px) g.fillText(ln, LYW / 2, yy); });
+        g.shadowBlur = 0;
+        if (r.i === 2 && st.live && r.lines.length) { // markers hug the first word of the first line and the last word of the last line
+          const rr = P.px * 0.31, first = r.lines[0], last = r.lines[r.lines.length - 1]; g.strokeStyle = g.fillStyle = '#cfa462';
+          lyMark(g, LYW / 2 - g.measureText(first).width / 2 - rr * 2.1, ys[2] + r.lh * 0.5, rr, 1);
+          lyMark(g, LYW / 2 + g.measureText(last).width / 2 + rr * 2.1, ys[2] + r.lh * (r.lines.length - 0.5), rr, -1);
+        }
+      }
+      t.needsUpdate = true;
+    }
+    R.ly = {
+      grp,
+      set(rows, live, reduced) { st.rows = rows; st.live = live; st.roll = reduced ? 1 : 0; st.reduced = reduced; grp.visible = true; draw(); },
+      hide() { grp.visible = false; },
+      tick(dt) { if (!grp.visible || st.roll >= 1) return; st.roll = Math.min(1, st.roll + dt / 0.32); draw(); },
+    };
+    return R.ly;
+  }
+  // rows = five strings (two before, current, two after) or null to hide; live = a line is being sung now
+  W.setLyrics = function (index, rows, live, reduced) { const R = W.rooms[index]; if (!R) return; if (!rows) { if (R.ly) R.ly.hide(); return; } lyricPanel(R).set(rows, live, reduced); };
   W.activeHits = function () { let a = W.hits; for (const k in W.rooms) a = a.concat(W.rooms[k].hits); return a; };
 
   /* ---------- per frame ---------- */
@@ -514,7 +562,7 @@ function buildWorld(scene, T, opts = {}) {
     stepReveal(dt, s.reduced);
     for (const d of W.doors.concat(W.front)) { const before = d.angle; d.angle += (d.target - d.angle) * Math.min(1, dt * 2.4); d.pivot.rotation.y = d.yawClosed + d.sign * d.angle; if (Math.abs(d.angle - before) > 0.0005) W.shadowFrames = Math.max(W.shadowFrames, 2); }
     EXT.visible = W.floor === 0 && s.camZ > 0.5; if (EXT.visible) W.extRain(dt, s.reduced ? 0.15 : 1);
-    for (const k in W.rooms) { const R = W.rooms[k], A = s.rooms[k]; if (!R.g.visible && performance.now() - R.born > 700) R.g.visible = true; if (!A) continue; R.fx(dt, A); if (R.tv) R.tv(A);
+    for (const k in W.rooms) { const R = W.rooms[k], A = s.rooms[k]; if (!R.g.visible && performance.now() - R.born > 700) R.g.visible = true; if (!A) continue; R.fx(dt, A); if (R.tv) R.tv(A); if (R.ly) R.ly.tick(dt);
       if (R.npcs && !s.reduced) for (const q of R.npcs) q.sp.scale.y = q.h * (1 + 0.012 * Math.sin(A.t * 1.3 + q.ph) + A.bass * 0.01);
       if (R.anim) { const a = R.anim; a.t += dt * (s.reduced ? 0.3 : 1); stepSheet(a.mat.map, a.anim, a.t); } if (s.zone !== R.index) { W.gain.spot = 1; W.gain.pts[0] = W.gain.pts[1] = W.gain.pts[2] = 1; } }
     // each door's light strip glows in its room's colour; the door you are overhearing pulses with that song

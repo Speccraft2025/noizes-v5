@@ -1,7 +1,7 @@
 // Runs the in-page self-test (src/selftest.js) of the last development build in headless Chrome and reports it.
 //   npm run check:runtime            (needs Google Chrome; skips with a notice when it is not installed)
 // Checks: one room per track, tour start, manual exit from autoplay, no surprise advance, sealed doors, 160 random
-// navigation steps with never two songs at once and nothing stuck, lyric overlay, state saved on hide, one render loop.
+// navigation steps with never two songs at once and nothing stuck, lyric reel, state saved on hide, one render loop.
 import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';

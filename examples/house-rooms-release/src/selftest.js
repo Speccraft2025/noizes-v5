@@ -40,10 +40,10 @@
     ok('stress: settles with no transition stuck', !s.moving && !s.lift && !s.overlay && document.getElementById('fade').style.opacity !== '1', JSON.stringify({ moving: s.moving, lift: s.lift, overlay: s.overlay }));
     ok('stress: exactly one song or silence after settling', audible() <= 1, s.playing.join());
     // lyrics overlay picks the right line
-    H.go(open[0]); H.step(16); await wait(200); H.setLyrics(rooms[open[0]].track, [{ t: 0, text: 'SELFTEST A' }, { t: 1, text: 'SELFTEST B' }, { t: 2, text: 'SELFTEST C' }]);
-    H.engine.deck(rooms[open[0]].track).el.currentTime = 1.5; H.step(0.2);
+    H.go(open[0]); H.step(16); await wait(200); H.setLyrics(rooms[open[0]].track, ['A', 'B', 'C', 'D', 'E', 'F'].map((x, i) => ({ t: i, text: 'SELFTEST ' + x })));
+    H.engine.deck(rooms[open[0]].track).el.currentTime = 2.5; H.step(0.2);
     const ly = [...document.querySelectorAll('#lyrics p')].map((p) => p.textContent);
-    ok('lyric overlay: previous / current / next', ly.join('|') === 'SELFTEST A|SELFTEST B|SELFTEST C', ly.join('|'));
+    ok('lyric reel: two before / current / two after', ly.join('|') === 'SELFTEST A|SELFTEST B|SELFTEST C|SELFTEST D|SELFTEST E', ly.join('|'));
     // state persisted on hide; loops never stack across hide/show
     const loops0 = H.loops(), desc = Object.getOwnPropertyDescriptor(Document.prototype, 'hidden');
     Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange'));

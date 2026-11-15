@@ -341,15 +341,18 @@
   }
   /* ---------- lyrics: current line prominent, next queued, previous faded. DOM is touched only when the line changes. ---------- */
   let hudH = 0, lyricLine = -2, lyricTrack = -1;
-  const lyEl = $('lyrics'), lyP = lyEl.children[0], lyC = lyEl.children[1], lyN = lyEl.children[2];
+  // five-line reel: two faded lines either side of the current one, which sits between two play markers
+  const lyEl = $('lyrics'), lyReel = lyEl.firstElementChild, lyRows = [...lyReel.children], lyText = $('ly-text');
   const lineAt = (lines, t) => { let lo = 0, hi = lines.length - 1, r = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (lines[m].t <= t) { r = m; lo = m + 1; } else hi = m - 1; } return r; };
   function showLyrics(ti) { const L = ti >= 0 && TRACKS[ti].lyrics; lyricTrack = L && L.length ? ti : -1; lyEl.hidden = lyricTrack < 0; }
   function updateLyrics() {
     if (lyricTrack < 0) return;
     const L = TRACKS[lyricTrack].lyrics, d = engine.deck(lyricTrack), t = d.pendingSeek != null ? d.pendingSeek : d.el.currentTime, k = lineAt(L, t + 0.08);
     if (k === lyricLine) return; lyricLine = k;
-    lyP.textContent = k > 0 ? L[k - 1].text : ''; lyC.textContent = k >= 0 ? L[k].text : ''; lyN.textContent = k + 1 < L.length ? L[k + 1].text : '';
-    if (!reduced) { lyC.classList.remove('fresh'); void lyC.offsetWidth; lyC.classList.add('fresh'); }
+    const at = (o) => (k + o >= 0 && k + o < L.length ? L[k + o].text : '');
+    lyRows[0].textContent = at(-2); lyRows[1].textContent = at(-1); lyText.textContent = at(0); lyRows[3].textContent = at(1); lyRows[4].textContent = at(2);
+    lyRows[2].classList.toggle('empty', k < 0);
+    if (!reduced) { lyReel.classList.remove('fresh'); void lyReel.offsetWidth; lyReel.classList.add('fresh'); }
   }
   $('lyrics-btn').addEventListener('click', () => { lyricsOn = !lyricsOn; persist(); render(); });
   function render() {

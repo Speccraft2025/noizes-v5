@@ -64,10 +64,18 @@ export async function GET(event) {
         });
       }
 
-      // If the user hasn't set a password yet, redirect to the password
-      // setup page before continuing. Recovery links (next=/auth/reset)
-      // are already going there, so skip the redirect for those.
-      if (!existing?.password_set && !next.startsWith('/auth/reset')) {
+      // Email links are for account recovery and first-time invite setup only.
+      // Do not let a legacy magic sign-in link create a session for an account
+      // that already has a password.
+      const isPasswordReset = next.startsWith('/auth/reset');
+      if (existing?.password_set && !isPasswordReset) {
+        await supabase.auth.signOut();
+        throw redirect(303, '/auth/login?notice=auth_failed');
+      }
+
+      // New invitees must set a password before continuing. Recovery links
+      // (next=/auth/reset) already go there, so skip the setup redirect.
+      if (!existing?.password_set && !isPasswordReset) {
         throw redirect(303, `/auth/reset?setup=1&next=${encodeURIComponent(next)}`);
       }
 

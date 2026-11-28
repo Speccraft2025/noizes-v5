@@ -21,7 +21,7 @@
 
   $: release = $releaseProject.release;
   $: completedSteps = STEPS.filter((step) => getStepCompletion($sectionCompletion, step).allComplete).length;
-  $: readiness = Math.round((completedSteps / STEPS.length) * 100);
+  $: workflowProgress = Math.round((completedSteps / STEPS.length) * 100);
 </script>
 
 <div class="studio-shell">
@@ -89,11 +89,11 @@
           </div>
         </div>
         <div class="readiness">
-          <div><span>Publish readiness</span><strong>{readiness}%</strong></div>
-          <div class="readiness-bar"><span style={`width: ${readiness}%`}></span></div>
+          <div><span>Workflow progress</span><strong>{workflowProgress}%</strong></div>
+          <div class="readiness-bar"><span style={`width: ${workflowProgress}%`}></span></div>
           <p>{completedSteps} of {STEPS.length} stages complete</p>
         </div>
-        <p class="overview-note">Required details are checked as you work, so publishing is a confirmation—not a surprise audit.</p>
+        <p class="overview-note">Validation still checks every release requirement before compilation.</p>
       </aside>
     </div>
   </div>

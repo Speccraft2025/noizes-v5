@@ -113,6 +113,11 @@
     releaseProject.update((p) => ({ ...p, tracks: p.tracks.map((t) => t.track_id === selectedTrackId ? { ...t, inherit_release_rights: inherit } : t) }));
   }
 
+  function issueMessage(issue) {
+    if (typeof issue === 'string') return issue;
+    return issue?.message || 'This requirement needs attention before compiling.';
+  }
+
   function handleContinue() {
     markSectionState(step.id, $currentSection.id, 'complete');
     nextSection();
@@ -273,7 +278,7 @@
     {#if validation.errors.length}
       <div class="validation-block validation-errors">
         <p class="validation-block-title">Errors — must fix before compiling</p>
-        {#each validation.errors as err}<p class="validation-item">• {err}</p>{/each}
+        {#each validation.errors as err}<p class="validation-item">• {issueMessage(err)}</p>{/each}
       </div>
     {:else}
       <div class="validation-block validation-pass">
@@ -285,7 +290,7 @@
     {#if validation.warnings.length}
       <div class="validation-block validation-warnings">
         <p class="validation-block-title">Warnings — optional improvements</p>
-        {#each validation.warnings as warn}<p class="validation-item">• {warn}</p>{/each}
+        {#each validation.warnings as warn}<p class="validation-item">• {issueMessage(warn)}</p>{/each}
       </div>
     {/if}
   </FocusedSection>

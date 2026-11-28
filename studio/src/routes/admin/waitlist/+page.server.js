@@ -31,7 +31,7 @@ export async function load({ locals }) {
 }
 
 export const actions = {
-  invite: async ({ request, locals }) => {
+  invite: async ({ request, locals, url }) => {
     const form = await request.formData();
     const email = form.get('email')?.toString().trim().toLowerCase();
     const role  = form.get('role')?.toString() || 'collector';
@@ -60,7 +60,7 @@ export const actions = {
     if (inviteRowError) return fail(500, { inviteError: inviteRowError.message, failedEmail: email });
 
     const metadata = { role, display_name: email.split('@')[0] };
-    const useResend = resendInviteConfigured(env);
+    const useResend = resendInviteConfigured({ RESEND_API_KEY, RESEND_FROM_EMAIL });
     let inviteErr = null;
 
     if (useResend) {
@@ -75,7 +75,7 @@ export const actions = {
         const tokenHash = data?.properties?.hashed_token;
         try {
           if (!tokenHash) throw new Error('Supabase did not generate an invitation token.');
-          const actionLink = buildInviteAcceptanceUrl('https://noizes.xyz', tokenHash);
+          const actionLink = buildInviteAcceptanceUrl(url.origin, tokenHash);
           const tpl = buildWaitlistInviteEmail({ role, actionLink });
           await sendResendEmail({
             apiKey: RESEND_API_KEY,
@@ -94,7 +94,7 @@ export const actions = {
     } else {
       const { error: sbErr } = await adminClient.auth.admin.inviteUserByEmail(email, {
         data: metadata,
-        redirectTo: `https://noizes.xyz/auth/callback`,
+        redirectTo: `${url.origin}/auth/callback`,
       });
       inviteErr = sbErr;
     }

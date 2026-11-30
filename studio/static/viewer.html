@@ -14,21 +14,42 @@
 :root{--bg:#030303;--surface:#0e0e0e;--surface2:#161616;--border:rgba(255,255,255,0.07);--text:#f5f2ec;--muted:#555;--gold:#c8a96e;--violet:#7B5CF0;--magenta:#F04BD8}
 html,body{height:100%;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased;touch-action:manipulation}
 
-#drop-screen{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:40px 24px;text-align:center}
+#drop-screen{position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:40px 24px;text-align:center;opacity:0;visibility:hidden;transition:opacity .32s ease,visibility .32s ease}
+#drop-screen.is-ready{opacity:1;visibility:visible}
+#drop-screen:before{content:"";position:absolute;z-index:-1;inset:-10% 0;pointer-events:none;background:radial-gradient(ellipse at 28% 38%,rgba(123,92,240,.14),transparent 33%),radial-gradient(ellipse at 75% 62%,rgba(240,75,216,.08),transparent 31%),radial-gradient(ellipse at 50% 5%,rgba(75,107,240,.09),transparent 38%);filter:blur(18px);animation:room-drift 18s ease-in-out infinite alternate}
 #exp-screen{display:none;position:fixed;inset:0;height:100vh;background:#030303}
 
-.logo{font-size:18px;font-weight:900;letter-spacing:-.02em;color:var(--text);margin-bottom:48px}
-.logo span{color:var(--violet)}
+#launch-screen{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;overflow:auto;padding:32px 20px;background:radial-gradient(ellipse at 50% 18%,rgba(85,67,153,.28),transparent 48%),#030303;opacity:1;visibility:visible;transition:opacity .45s ease,visibility .45s ease}
+#launch-screen.is-hidden{opacity:0;visibility:hidden;pointer-events:none}
+.launch-content{display:grid;place-items:center;width:100%}
+.launch-mark{display:grid;place-items:center;width:clamp(150px,24vw,240px);aspect-ratio:1;margin:0;animation:mark-breathe 2.4s ease-in-out infinite}
+.launch-mark img{display:block;width:100%;height:100%;object-fit:contain}
+@keyframes mark-breathe{0%,100%{transform:scale(.97);filter:drop-shadow(0 0 14px rgba(123,92,240,.25))}50%{transform:scale(1.03);filter:drop-shadow(0 0 26px rgba(123,92,240,.55))}}
 
-.drop-zone{width:100%;max-width:440px;border:2px dashed rgba(255,255,255,0.1);border-radius:20px;padding:56px 32px;cursor:pointer;transition:border-color .2s,background .2s;position:relative}
-.drop-zone.drag{border-color:var(--violet);background:rgba(123,92,240,0.06)}
-.drop-zone input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
-.drop-icon{font-size:40px;color:rgba(123,92,240,0.4);margin-bottom:16px}
-.drop-title{font-size:16px;font-weight:700;color:var(--text);margin-bottom:6px}
-.drop-sub{font-size:13px;color:var(--muted)}
+.logo{position:relative;margin-bottom:28px;animation:logo-arrive .65s cubic-bezier(.2,.75,.25,1) both}
+.logo img{display:block;width:min(180px,50vw);height:auto;margin:0 auto}
+.logo:after{content:"";position:absolute;left:50%;bottom:-11px;width:30px;height:1px;transform:translateX(-50%);background:linear-gradient(90deg,transparent,var(--violet),var(--magenta),transparent);animation:logo-line 3s ease-in-out infinite}
+
+.drop-zone{width:100%;max-width:460px;position:relative;overflow:hidden;border:1px solid transparent;border-radius:24px;padding:48px 32px;background:linear-gradient(145deg,rgba(16,16,21,.94),rgba(8,8,10,.88)) padding-box,linear-gradient(120deg,rgba(123,92,240,.62),rgba(255,255,255,.08) 34%,rgba(240,75,216,.42) 68%,rgba(123,92,240,.62)) border-box;background-size:100% 100%,300% 300%;background-position:center,0% 50%;box-shadow:0 24px 90px rgba(0,0,0,.44);cursor:pointer;animation:edge-flow 10s linear infinite;transition:transform .25s ease}
+.drop-zone:hover,.drop-zone:focus-within{transform:translateY(-2px)}
+.drop-zone:active{transform:scale(.99)}
+.drop-zone.drag{background:linear-gradient(145deg,rgba(30,20,53,.96),rgba(16,11,28,.94)) padding-box,linear-gradient(120deg,#7B5CF0,#F04BD8,#7B5CF0) border-box;animation:edge-flow 1.8s linear infinite}
+.drop-zone.is-loading{background:linear-gradient(145deg,rgba(21,17,34,.96),rgba(9,9,12,.92)) padding-box,linear-gradient(120deg,rgba(123,92,240,.85),rgba(240,75,216,.7),rgba(123,92,240,.85)) border-box}
+.drop-zone input{position:absolute;z-index:2;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.drop-title{font-size:17px;font-weight:700;letter-spacing:.01em;color:var(--text);margin-bottom:7px;animation:copy-arrive .65s .2s ease both}
+.drop-sub{font-size:13px;color:#9994a5;animation:copy-arrive .65s .32s ease both}
 
 .loading{display:none;flex-direction:column;align-items:center;gap:12px;margin-top:32px}
 .spinner{width:28px;height:28px;border:2px solid rgba(123,92,240,0.2);border-top-color:var(--violet);border-radius:50%;animation:spin .8s linear infinite}
+.loading-card{position:relative;overflow:hidden;width:min(100%,440px);padding:18px 20px;border:1px solid rgba(174,155,255,.18);border-radius:18px;background:linear-gradient(145deg,rgba(123,92,240,.12),rgba(255,255,255,.025));box-shadow:0 18px 60px rgba(36,20,79,.18);text-align:left;animation:loader-arrive .35s ease both}
+.loading-head{display:flex;align-items:center;gap:12px}
+.loading-copy{flex:1;min-width:0}
+.loading-copy strong{display:block;color:#f3efff;font-size:13px;margin-bottom:4px}
+.loading-copy span{display:block;color:#96929f;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.loading-percent{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;color:#b9aaff}
+.progress-track{height:4px;margin:16px 0 10px;border-radius:99px;overflow:hidden;background:rgba(255,255,255,.1)}
+.progress-fill{position:relative;height:100%;width:0;border-radius:inherit;background:linear-gradient(90deg,#7B5CF0,#F04BD8,#ad98ff);background-size:200% 100%;box-shadow:0 0 14px rgba(123,92,240,.7);animation:progress-glint 1.2s linear infinite;transition:width .18s ease}
+.loading-note{font-size:10px;line-height:1.45;color:#817d8a}
 @keyframes spin{to{transform:rotate(360deg)}}
 
 .error-msg{margin-top:16px;font-size:13px;color:#f87171;padding:10px 16px;border-radius:8px;background:rgba(248,113,113,0.08);border:1px solid rgba(248,113,113,0.15);display:none}
@@ -46,8 +67,10 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:-apple-
 #ios-tip .step{display:flex;align-items:center;gap:12px;margin-bottom:12px;font-size:14px;color:#fff}
 #ios-tip .step span{font-size:22px}
 #ios-tip-dismiss{margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,0.07);text-align:center;font-size:12px;color:#444;cursor:pointer}
-.pills{display:flex;gap:10px;justify-content:center;margin-top:40px;flex-wrap:wrap}
-.pill{font-size:11px;font-family:monospace;letter-spacing:.08em;color:var(--muted);background:var(--surface2);border:1px solid var(--border);padding:4px 12px;border-radius:99px}
+.pills{display:flex;gap:10px;justify-content:center;margin-top:36px;flex-wrap:wrap;animation:copy-arrive .7s .3s ease both}
+.pill{font-size:11px;font-family:monospace;letter-spacing:.08em;color:#aaa5b3;background:linear-gradient(135deg,rgba(25,25,29,.8),rgba(15,15,17,.7));border:1px solid rgba(255,255,255,.09);padding:5px 13px;border-radius:99px;animation:pill-arrive .55s ease both;transition:color .25s ease,border-color .25s ease,transform .25s ease,box-shadow .25s ease}
+.pill:nth-child(2){animation-delay:.08s}.pill:nth-child(3){animation-delay:.16s}.pill:nth-child(4){animation-delay:.24s}
+.pill:hover{color:#eee9f7;border-color:rgba(174,155,255,.35);transform:translateY(-2px);box-shadow:0 6px 24px rgba(123,92,240,.12)}
 
 .topbar{position:fixed;z-index:20;top:max(14px,env(safe-area-inset-top));right:14px}
 .topbar-logo,.topbar-meta{display:none}
@@ -56,21 +79,53 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:-apple-
 .topbar-close:hover{color:var(--text)}
 
 #exp-iframe{position:absolute;inset:0;border:0;width:100%;height:100%;background:var(--bg)}
+@keyframes room-drift{0%{transform:translate3d(-2%,1%,0) scale(1)}100%{transform:translate3d(2%,-1%,0) scale(1.08)}}
+@keyframes logo-arrive{from{opacity:0;transform:translateY(-8px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes logo-line{0%,100%{opacity:.4;width:24px}50%{opacity:1;width:48px}}
+@keyframes edge-flow{to{background-position:center,300% 50%}}
+@keyframes copy-arrive{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pill-arrive{from{opacity:0}to{opacity:1}}
+@keyframes loader-arrive{from{opacity:0;transform:translateY(9px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes progress-glint{to{background-position:-200% 0}}
+@media(max-width:600px){#drop-screen{padding:32px 18px}.logo{margin-bottom:22px}.drop-zone{padding:42px 20px;border-radius:22px}.pills{gap:7px;margin-top:28px}.pill{font-size:10px;padding:5px 10px}}
+@media(max-width:440px){#launch-screen{padding:24px 16px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 </style>
 </head>
 <body>
 
 <noscript>
 <div style="position:fixed;inset:0;background:#030303;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:40px;font-family:-apple-system,BlinkMacSystemFont,sans-serif;color:#fff;z-index:99999;">
-  <div style="font-weight:900;font-size:22px;letter-spacing:-.03em;margin-bottom:20px;">NOIZES</div>
+  <img src="./logo-wordmark.png" alt="Noizes" style="display:block;width:180px;height:auto;margin:0 auto 20px;">
   <div style="font-size:44px;margin-bottom:20px;color:#7B5CF0;">⬟</div>
   <h1 style="font-size:19px;font-weight:800;margin:0 0 10px;">Install the Noizes app</h1>
   <p style="font-size:14px;color:#888;line-height:1.6;margin:0 0 8px;max-width:300px;">iOS can't run this file directly. Install Noizes once and it works offline forever — your .nz files never leave your device.</p>
-  <p style="font-size:13px;color:#666;line-height:1.6;margin:0 0 28px;max-width:300px;">Open Safari → go to noizes.xyz/open → tap Share → <strong style="color:#aaa;">Add to Home Screen</strong></p>
-  <a href="https://noizes.xyz/open" style="display:inline-block;background:linear-gradient(135deg,#7B5CF0,#4B6BF0);color:#fff;text-decoration:none;font-weight:700;font-size:15px;padding:14px 28px;border-radius:99px;margin-bottom:20px;">Go to noizes.xyz/open →</a>
+  <p style="font-size:13px;color:#666;line-height:1.6;margin:0 0 28px;max-width:300px;">Open this viewer in Safari → tap Share → <strong style="color:#aaa;">Add to Home Screen</strong>. Your .nz files stay on this device and work offline.</p>
   <p style="font-size:11px;color:#444;margin:0;max-width:280px;">Once installed, open the app and tap Choose File to select your .nz — works offline after that.</p>
 </div>
 </noscript>
+
+<div id="launch-screen" aria-label="Noizes is opening" role="status" aria-live="polite">
+  <div class="launch-content">
+    <div class="launch-mark" aria-hidden="true"><img src="./logo-icon.png" alt=""></div>
+  </div>
+</div>
+
+<script>
+// Keep the branded opener visible until the self-contained viewer is ready.
+(function(){
+  var launchScreen = document.getElementById('launch-screen');
+  function finishLaunch(){
+    var handoffDelay = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 450;
+    window.setTimeout(function(){
+      launchScreen.classList.add('is-hidden');
+      window.setTimeout(function(){ document.getElementById('drop-screen').classList.add('is-ready'); }, handoffDelay);
+    }, Math.max(0, 4000 - handoffDelay));
+  }
+  if (document.readyState === 'complete') finishLaunch();
+  else window.addEventListener('load', finishLaunch, { once: true });
+})();
+</script>
 
 <div id="ios-tip">
   <div id="ios-tip-inner">
@@ -83,7 +138,7 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:-apple-
 </div>
 
 <div id="drop-screen">
-  <div class="logo">NOI<span>Z</span>ES</div>
+  <div class="logo"><img src="./logo-wordmark.png" alt="Noizes"></div>
 
   <div id="install-banner">
     <div class="ib-icon">⬟</div>
@@ -97,14 +152,22 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:-apple-
 
   <div class="drop-zone" id="drop-zone">
     <input type="file" id="file-input"  />
-    <div class="drop-icon">⬟</div>
     <div class="drop-title">Drop your .nz file here</div>
     <div class="drop-sub">or click to browse · works entirely offline</div>
   </div>
 
   <div class="loading" id="loading">
-    <div class="spinner"></div>
-    <span style="font-size:13px;color:var(--muted)">Opening package…</span>
+    <div class="loading-card">
+      <div class="loading-head">
+        <div class="spinner" aria-hidden="true"></div>
+        <div class="loading-copy"><strong>Opening your Noizes object</strong><span id="loading-stage">Getting things ready…</span></div>
+        <span class="loading-percent" id="loading-percent">0%</span>
+      </div>
+      <div class="progress-track" role="progressbar" aria-label="Package loading progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="loading-progress">
+        <div class="progress-fill" id="loading-progress-fill"></div>
+      </div>
+      <p class="loading-note">Your files stay on this device. Any package checksums are verified before playback.</p>
+    </div>
   </div>
 
   <div class="error-msg" id="error-msg"></div>
@@ -171,6 +234,18 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   var allowedStorageKeys = [];
   var pendingExperience = null;
   var experienceSent = false;
+  var loadingStage = document.getElementById('loading-stage');
+  var loadingPercent = document.getElementById('loading-percent');
+  var loadingProgress = document.getElementById('loading-progress');
+  var loadingProgressFill = document.getElementById('loading-progress-fill');
+
+  function updateImportProgress(value, label){
+    var percent = Math.max(0, Math.min(100, Math.round(value)));
+    loadingProgress.setAttribute('aria-valuenow', String(percent));
+    loadingProgressFill.style.width = percent + '%';
+    loadingPercent.textContent = percent + '%';
+    if(label) loadingStage.textContent = label;
+  }
 
   function frameBootstrapHtml(){
     // Component Blob URLs must be created inside the opaque sandbox. A URL
@@ -204,6 +279,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     expIframe.srcdoc = '';
     expScreen.style.display = 'none';
     dropScreen.style.display = 'flex';
+    dropZone.classList.remove('is-loading');
+    dropZone.removeAttribute('aria-busy');
     fileInput.value = '';
     errorMsg.style.display = 'none';
     allowedStorageKeys = [];
@@ -243,6 +320,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 
   function showError(msg){
     loading.style.display = 'none';
+    dropZone.classList.remove('is-loading');
+    dropZone.removeAttribute('aria-busy');
     errorMsg.textContent = msg;
     errorMsg.style.display = 'block';
   }
@@ -268,17 +347,25 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     /* accept all file types - ios hides .nz from typed pickers */
     loading.style.display = 'flex';
     errorMsg.style.display = 'none';
+    dropZone.classList.add('is-loading');
+    dropZone.setAttribute('aria-busy', 'true');
+    updateImportProgress(2, 'Getting ready to read ' + file.name);
 
     try {
+      await new Promise(function(resolve){ requestAnimationFrame(resolve); });
+      updateImportProgress(8, 'Opening the .nz package');
       var zip = await JSZip.loadAsync(file);
+      updateImportProgress(20, 'Package contents found');
 
       var manifest = null;
       var mf = zip.file('manifest.json');
       if(mf){ try{ manifest = JSON.parse(await mf.async('string')); }catch(e){} }
+      updateImportProgress(28, 'Reading edition details');
 
       var entryPath = manifest && manifest.experience && manifest.experience.entry || 'experience.html';
       var expFile = zip.file(entryPath);
       if(!expFile){ showError('No '+entryPath+' found in this package.'); return; }
+      updateImportProgress(34, 'Preparing the experience');
       var html = await expFile.async('string');
 
       var editionRecord = {}, historyRecord = {};
@@ -312,13 +399,18 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         });
       }
       var resources = [];
+      var totalPaths = Math.max(paths.length, 1);
       for(var i=0;i<paths.length;i++){
         var path = paths[i], component = declaredByPath[path], entry = zip.file(path);
         if(!entry) throw new Error('Declared component is missing: '+path);
-        var buf = await entry.async('arraybuffer');
+        var buf = await entry.async('arraybuffer', function(metadata){
+          var fileProgress = Math.max(0, Math.min(100, Number(metadata && metadata.percent) || 0));
+          updateImportProgress(40 + ((i + fileProgress / 100) / totalPaths) * 54, 'Reading ' + path.split('/').pop());
+        });
         if(component && component.size && Number(component.size)!==buf.byteLength) throw new Error('Component size mismatch: '+path);
         if(component && component.sha256 && await sha256Hex(buf)!==component.sha256) throw new Error('Component checksum mismatch: '+path);
         resources.push({path:path,mime:mimeForPath(path,component),bytes:buf});
+        updateImportProgress(40 + ((i + 1) / totalPaths) * 54, 'Checking ' + path.split('/').pop());
       }
 
       // srcdoc renders inside the opaque sandbox without granting the package
@@ -327,12 +419,16 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       var title = manifest && manifest.release && manifest.release.title || manifest && manifest.title || file.name;
       var artistName = manifest && manifest.release && manifest.release.primary_artist || manifest && manifest.artist || '';
       var artist = artistName ? ' · ' + artistName : '';
+      updateImportProgress(97, 'Starting your experience');
       topbarMeta.textContent=title+artist;
       pendingExperience = {html:html,resources:resources};
       experienceSent = false;
       expIframe.removeAttribute('src');
       expIframe.srcdoc=frameBootstrapHtml();
+      updateImportProgress(100, 'Ready to play');
       loading.style.display='none';
+      dropZone.classList.remove('is-loading');
+      dropZone.removeAttribute('aria-busy');
       dropScreen.style.display='none';
       expScreen.style.display='flex';
 
@@ -382,8 +478,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   }
 
   // Register service worker
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('/sw.js');
+  if ('serviceWorker' in navigator && !navigator.serviceWorker.controller) {
+    navigator.serviceWorker.register('/sw.js').catch(function(){});
   }
 })();
 </script>

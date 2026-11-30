@@ -1,15 +1,17 @@
-const CACHE = 'noizes-v4';
+const CACHE = 'noizes-v5';
 
 // Precache everything the standalone viewer needs to launch and run with no
 // network: the viewer itself (inlines JSZip + all CSS/JS, uses system fonts),
-// the manifest, and the icons. viewer.html has zero external requests, so this
-// set is the whole offline app.
+// the manifest, icons, and brand marks used by its splash screen. viewer.html
+// has zero external requests, so this set is the whole offline app.
 const PRECACHE = [
   '/viewer.html',
   '/manifest.json',
   '/icon-192.png',
   '/icon-512.png',
-  '/favicon.png'
+  '/favicon.png',
+  '/logo-icon.png',
+  '/logo-wordmark.png'
 ];
 
 self.addEventListener('install', e => {
@@ -44,15 +46,17 @@ self.addEventListener('fetch', e => {
   // round-trip to auth/redirect correctly, so let them hit the network.
   if (e.request.mode === 'navigate' && !isViewer) return;
 
-  // Cache-first for the offline app shell, revalidating in the background.
+  // The installed viewer is self-contained. Return a cached shell immediately
+  // without contacting the hosting domain on every launch. A network fetch is
+  // needed only for a shell asset that has not been cached yet.
   e.respondWith(
     caches.open(CACHE).then(cache =>
       cache.match(e.request).then(cached => {
-        const network = fetch(e.request).then(res => {
+        if (cached) return cached;
+        return fetch(e.request).then(res => {
           if (res.ok) cache.put(e.request, res.clone());
           return res;
-        }).catch(() => cached);
-        return cached || network;
+        }).catch(() => Response.error());
       })
     )
   );

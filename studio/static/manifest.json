@@ -2,6 +2,7 @@
   "name": "Noizes",
   "short_name": "Noizes",
   "description": "Music as a cultural object. Open and experience .nz packages.",
+  "id": "/viewer.html",
   "start_url": "/viewer.html",
   "display": "standalone",
   "background_color": "#030303",

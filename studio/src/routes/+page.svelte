@@ -1,12 +1,7 @@
 <script>
-  import { enhance } from '$app/forms';
   import { onMount, onDestroy } from 'svelte';
   import NoizesOrb from '#lib/components/NoizesOrb.svelte';
   import { introDone } from '#lib/stores/landing.js';
-  export let form;
-
-  let role = 'collector';
-  let loading = false;
   let visible = {};
   let installPrompt = null;
   let showInstall = false;
@@ -138,11 +133,6 @@
     }
   }
 
-  function scrollTop() {
-    if (cine?.lenis) cine.lenis.scrollTo(0);
-    else window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
-
   async function installPWA() {
     if (!installPrompt) return;
     installPrompt.prompt();
@@ -188,6 +178,7 @@
           ⬟ Install App
         </button>
       {/if}
+      <a href="/auth/signup" class="btn-spectral py-1.5 px-5 text-sm rounded-full">Sign up</a>
       <a href="/auth/login" class="btn-ghost py-1.5 px-5 text-sm rounded-full">Sign in</a>
     </div>
   </nav>
@@ -207,55 +198,9 @@
         Noizes rebuilds the format — music as a complete, ownable object.
       </p>
 
-      <!-- GATE 1: Waitlist -->
-      <div data-hero-fade>
-        {#if form?.success}
-          <div class="inline-flex items-center gap-3 px-6 py-4 rounded-2xl"
-            style="background: rgba(123,92,240,0.12); border: 1px solid rgba(123,92,240,0.3);">
-            <span style="color: #7B5CF0; font-size: 1.1rem;">✓</span>
-            <div class="text-left">
-              <p class="text-sm font-bold text-white">You're on the list.</p>
-              <p class="text-xs mt-0.5" style="color: var(--ink-muted);">You'll receive an invite email from Noizes when your access is ready.</p>
-            </div>
-          </div>
-        {:else}
-          <div class="max-w-md mx-auto">
-            <div class="flex items-center justify-center gap-2 mb-4">
-              {#each [['collector', '◉ Collector'], ['creator', '◈ Creator']] as [val, label]}
-                <button type="button"
-                  class="px-4 py-1.5 rounded-full text-xs font-bold transition-all duration-200"
-                  style={role === val
-                    ? 'background: var(--gradient-spectral); color: #fff;'
-                    : 'background: rgba(255,255,255,0.05); color: var(--ink-muted); border: 1px solid var(--border-dim);'}
-                  on:click={() => role = val}>{label}</button>
-              {/each}
-            </div>
-
-            <form method="POST" action="?/waitlist"
-              use:enhance={() => { loading = true; return async ({ update }) => { loading = false; update(); }; }}>
-              <input type="hidden" name="role" value={role} />
-              <div class="flex gap-2">
-                <input type="email" name="email" required placeholder="your@email.com"
-                  class="input-dark flex-1" style="border-radius: 99px; padding-left: 20px;" />
-                <button type="submit" class="btn-spectral rounded-full px-6 shrink-0" disabled={loading}>
-                  {loading ? '…' : 'Request access'}
-                </button>
-              </div>
-              {#if form?.error}
-                <p class="text-xs mt-2 text-red-400">{form.error}</p>
-              {/if}
-            </form>
-
-            <p class="text-xs mt-3" style="color: var(--ink-muted); line-height: 1.5;">
-              By joining the waitlist you agree to our
-              <a href="/legal/terms" class="text-white hover:underline">Terms</a> and
-              <a href="/legal/privacy" class="text-white hover:underline">Privacy Policy</a>.
-            </p>
-            <p class="text-xs mt-2" style="color: var(--ink-muted);">
-              Have an account? <a href="/auth/login" class="text-white hover:underline font-semibold">Sign in →</a>
-            </p>
-          </div>
-        {/if}
+      <div data-hero-fade class="flex items-center justify-center gap-3">
+        <a href="/auth/signup" class="btn-spectral rounded-full py-3 px-7 text-sm font-bold">Sign up →</a>
+        <a href="/auth/login" class="btn-ghost rounded-full py-3 px-7 text-sm">Sign in</a>
       </div>
     </div>
 
@@ -325,8 +270,7 @@
               </li>
             {/each}
           </ul>
-          <button on:click={() => { role = 'creator'; scrollTop(); }}
-            class="btn-spectral rounded-full py-2.5 px-6 text-sm">Request creator access →</button>
+          <a href="/auth/signup" class="btn-spectral rounded-full py-2.5 px-6 text-sm inline-flex">Create an account, then request Creator access →</a>
         </div>
         <div class="rounded-2xl p-8 relative overflow-hidden"
           style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-dim);">
@@ -339,8 +283,7 @@
               </li>
             {/each}
           </ul>
-          <button on:click={() => { role = 'collector'; scrollTop(); }}
-            class="btn-ghost rounded-full py-2.5 px-6 text-sm">Request collector access →</button>
+          <a href="/auth/signup" class="btn-ghost rounded-full py-2.5 px-6 text-sm inline-flex">Create a Collector account →</a>
         </div>
       </div>
     </div>
@@ -359,18 +302,9 @@
         The first format built for the modern creator. Global. Ownable. Complete.
       </p>
       <div class="flex flex-col items-center gap-3">
-        <form method="POST" action="?/waitlist"
-          use:enhance={() => { loading = true; return async ({ update }) => { loading = false; update(); }; }}
-          class="flex gap-2 max-w-sm w-full">
-          <input type="hidden" name="role" value={role} />
-          <input type="email" name="email" required placeholder="your@email.com"
-            class="input-dark flex-1" style="border-radius: 99px; padding-left: 20px;" />
-          <button type="submit" class="btn-spectral rounded-full px-5 shrink-0 text-sm" disabled={loading}>
-            {loading ? '…' : 'Join waitlist'}
-          </button>
-        </form>
+        <a href="/auth/signup" class="btn-spectral rounded-full py-3 px-7 text-sm font-bold">Sign up →</a>
         <p class="text-xs" style="color: var(--ink-muted);">
-          Invitation only · <a href="/auth/login" class="hover:text-white transition-colors">Sign in</a> if you have access
+          Already have an account? <a href="/auth/login" class="hover:text-white transition-colors">Sign in</a>
         </p>
       </div>
     </div>

@@ -17,9 +17,10 @@
     { label: 'Collection', href: '/collection', icon: '◉', creatorOnly: false },
     { label: 'Validator',  href: '/validator',  icon: '◎', creatorOnly: false },
     { label: 'Open .nz',  href: '/open',        icon: '⬟', creatorOnly: false },
+    { label: 'Account',   href: '/settings',   icon: '⚙', accountOnly: true, creatorOnly: false },
   ];
 
-  $: visibleNav = navItems.filter((n) => !n.creatorOnly || isCreator);
+  $: visibleNav = navItems.filter((n) => (!n.creatorOnly || isCreator) && (!n.accountOnly || Boolean(user)));
   afterNavigate(() => {
     mobileMenuOpen = false;
   });

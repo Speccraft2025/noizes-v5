@@ -41,16 +41,25 @@ export const REQUIRED_SCHEMA = {
     ],
   },
   acquisitions: { migration: 'supabase_schema.sql', columns: [] },
-  profiles: { migration: 'supabase_schema.sql', columns: [] },
+  profiles: {
+    migration: '20261130121322_retire_waitlist_enable_collector_signup_creator_requests.sql',
+    columns: [
+      ['social_links', '20261130121322_retire_waitlist_enable_collector_signup_creator_requests.sql'],
+      ['music_links', '20261130121322_retire_waitlist_enable_collector_signup_creator_requests.sql'],
+    ],
+  },
   invites: { migration: 'supabase_schema.sql', columns: [] },
-  waitlist: { migration: 'supabase_schema.sql', columns: [] },
+  waitlist_archive: { migration: '20261130121322_retire_waitlist_enable_collector_signup_creator_requests.sql', columns: [] },
   offers: { migration: 'provenance-resale-2026-07-26.sql', columns: [] },
   payment_intents: { migration: 'provenance-resale-2026-07-26.sql', columns: [] },
   provenance_events: { migration: 'provenance-resale-2026-07-26.sql', columns: [] },
   collector_notes: { migration: 'provenance-resale-2026-07-26.sql', columns: [] },
   creator_signing_keys: { migration: 'supabase_schema.sql', columns: [] },
   registry_signing_key: { migration: 'supabase_schema.sql', columns: [] },
-  kyc_submissions: { migration: 'kyc-artist-fields-2026-07-20.sql', columns: [] },
+  kyc_submissions: {
+    migration: '20261130121322_retire_waitlist_enable_collector_signup_creator_requests.sql',
+    columns: [['request_type', '20261130121322_retire_waitlist_enable_collector_signup_creator_requests.sql']],
+  },
 
   // The normalized multi-track foundation.
   tracks: { migration: 'multi-track-phase-1-2026-07-31.sql', columns: [] },

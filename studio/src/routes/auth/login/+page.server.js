@@ -1,36 +1,50 @@
 import { fail, redirect } from '@sveltejs/kit';
-import { createSupabaseServerClient } from '#lib/server/supabase.js';
+
+function safeNext(value) {
+  const path = String(value || '');
+  return path.startsWith('/') && !path.startsWith('//') && !path.includes('\\') ? path : '';
+}
+
+function homeFor(role) {
+  return role === 'creator' ? '/studio' : '/exchange';
+}
 
 export async function load({ locals, url }) {
-  if (locals.session) throw redirect(303, url.searchParams.get('next') || '/exchange');
-  // ?error= is what the callback redirects with when an auth link fails; surface it
-  // as a notice so the page always explains itself rather than rendering a bare
-  // form that invites the user to just try again.
+  if (locals.session) {
+    throw redirect(303, safeNext(url.searchParams.get('next')) || homeFor(locals.profile?.role));
+  }
   return {
+    next: safeNext(url.searchParams.get('next')),
     notice: url.searchParams.get('notice') ?? (url.searchParams.get('error') ? 'auth_failed' : null)
   };
 }
 
-function nextParam(request) {
-  return new URL(request.url).searchParams.get('next') || '/exchange';
-}
-
 export const actions = {
-  // Email/password sign-in. Invite membership is
-  // re-checked on every request in hooks.server.js, so a valid password for a
-  // de-invited account still can't get in.
+  google: async ({ request, url, locals }) => {
+    const form = await request.formData();
+    const next = safeNext(form.get('next'));
+    const callback = new URL('/auth/callback', url.origin);
+    if (next) callback.searchParams.set('next', next);
+    const { data, error } = await locals.supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: callback.toString() }
+    });
+    if (error || !data?.url) return fail(400, { error: 'Google sign-in is unavailable right now. Please try again.' });
+    throw redirect(303, data.url);
+  },
+
   email: async (event) => {
     const form = await event.request.formData();
     const email = form.get('email')?.toString().trim().toLowerCase();
     const password = form.get('password')?.toString();
-
+    const next = safeNext(form.get('next'));
     if (!email || !password) return fail(400, { error: 'Email and password are required.' });
 
-    const supabase = createSupabaseServerClient(event);
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    // Uniform message — never reveal whether an email exists.
+    const supabase = event.locals.supabase;
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) return fail(401, { error: 'Invalid email or password.' });
 
-    throw redirect(303, nextParam(event.request));
+    const { data: profile } = await supabase.from('profiles').select('role').eq('id', data.user.id).maybeSingle();
+    throw redirect(303, next || homeFor(profile?.role));
   }
 };

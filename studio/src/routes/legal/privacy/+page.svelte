@@ -68,10 +68,12 @@
   purposes.
 </p>
 
-<h3>1.6 Waitlist</h3>
+<h3>1.6 Archived Waitlist Records</h3>
 <p>
-  If you sign up for our waitlist, we collect your email address and your
-  preferred role (Creator or Collector).
+  Noizes no longer accepts waitlist registrations. Records collected before
+  this change, including email addresses and preferred account type, are kept
+  in a restricted archive for account-transition and recordkeeping purposes.
+  Contact us if you want us to remove your archived waitlist record.
 </p>
 
 <h3>1.7 Local Storage (Your Device Only)</h3>
@@ -116,7 +118,7 @@
   <li><strong>Account data:</strong> Retained for as long as your account is active. Upon account deletion, personal profile data is deleted within 30 days, but provenance records (which are part of the public ledger) are retained permanently.</li>
   <li><strong>KYC documents:</strong> Retained for a minimum of 5 years after account closure, as required by applicable anti-money-laundering regulations, then securely deleted.</li>
   <li><strong>Payment records:</strong> Retained for 7 years for tax and accounting compliance.</li>
-  <li><strong>Waitlist data:</strong> Retained until you are invited or request removal.</li>
+  <li><strong>Archived waitlist data:</strong> Retained in a restricted archive until deletion is requested or the archive is no longer needed.</li>
 </ul>
 
 <h2>5. Data Security</h2>

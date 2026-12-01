@@ -2,15 +2,15 @@
   import { enhance } from '$app/forms';
   import WaveCanvas from '#lib/components/WaveCanvas.svelte';
   export let form;
+  export let data;
 
-  let role = 'collector';
   let loading = false;
   let googleLoading = false;
 </script>
 
-<svelte:head><title>Get Access — Noizes</title></svelte:head>
+<svelte:head><title>Create account — Noizes</title></svelte:head>
 
-<div class="min-h-screen flex items-center justify-center px-4 relative" style="background: var(--bg-deep);">
+<div class="min-h-screen flex items-center justify-center px-4 py-10 relative" style="background: var(--bg-deep);">
   <WaveCanvas />
 
   <div class="relative z-10 w-full max-w-sm">
@@ -24,46 +24,20 @@
           <span class="text-2xl">✉</span>
         </div>
         <h2 class="text-xl font-black text-white mb-2">Check your email</h2>
-        <p class="text-sm" style="color: var(--ink-muted);">We sent a confirmation link to <strong class="text-white">{form.email}</strong>. Click it to activate your account.</p>
+        <p class="text-sm" style="color: var(--ink-muted);">We sent a confirmation link to <strong class="text-white">{form.email}</strong>. Follow it to activate your Collector account.</p>
         <a href="/auth/login" class="btn-ghost mt-6 inline-flex">Back to sign in</a>
       </div>
     {:else}
       <div class="glass rounded-2xl p-8">
-        <h1 class="text-xl font-black text-white mb-1">Get access</h1>
-        <p class="text-sm mb-5" style="color: var(--ink-muted);">Join Noizes as a creator or collector</p>
-
-        <!-- Role selector -->
-        <div class="grid grid-cols-2 gap-2 mb-5">
-          <button type="button"
-            class="py-3 px-4 rounded-xl text-sm font-bold transition-all duration-200 text-left"
-            style={role === 'collector'
-              ? 'background: var(--gradient-spectral); color: #fff; border: none;'
-              : 'background: rgba(255,255,255,0.04); border: 1px solid var(--border-dim); color: var(--ink-secondary);'}
-            on:click={() => role = 'collector'}
-          >
-            <div class="text-lg mb-1">◉</div>
-            <div>Collector</div>
-            <div class="text-xs mt-0.5 opacity-70">Browse & own editions</div>
-          </button>
-          <button type="button"
-            class="py-3 px-4 rounded-xl text-sm font-bold transition-all duration-200 text-left"
-            style={role === 'creator'
-              ? 'background: var(--gradient-spectral); color: #fff; border: none;'
-              : 'background: rgba(255,255,255,0.04); border: 1px solid var(--border-dim); color: var(--ink-secondary);'}
-            on:click={() => role = 'creator'}
-          >
-            <div class="text-lg mb-1">◈</div>
-            <div>Creator</div>
-            <div class="text-xs mt-0.5 opacity-70">Package & release music</div>
-          </button>
-        </div>
+        <h1 class="text-xl font-black text-white mb-1">Create your account</h1>
+        <p class="text-sm mb-5" style="color: var(--ink-muted);">Every new account starts as a Collector. You can request Creator access from Account Settings.</p>
 
         {#if form?.error}
           <div class="rounded-lg px-4 py-3 mb-4 text-sm" style="background: rgba(248,113,113,0.1); color: #f87171; border: 1px solid rgba(248,113,113,0.2);">{form.error}</div>
         {/if}
 
-        <!-- Google -->
-        <form method="POST" action="?/google&role={role}" use:enhance={() => { googleLoading = true; return async ({ update }) => { googleLoading = false; update(); }; }}>
+        <form method="POST" action="?/google" use:enhance={() => { googleLoading = true; return async ({ update }) => { googleLoading = false; update(); }; }}>
+          <input type="hidden" name="next" value={data?.next ?? ''} />
           <button type="submit" class="w-full flex items-center justify-center gap-3 py-3 rounded-xl font-semibold text-sm mb-4 transition-all duration-200"
             style="background: rgba(255,255,255,0.06); border: 1px solid var(--border-dim); color: #fff;" disabled={googleLoading}>
             {#if googleLoading}
@@ -77,16 +51,15 @@
 
         <div class="flex items-center gap-3 mb-4">
           <div class="flex-1 h-px" style="background: var(--border-dim);"></div>
-          <span class="text-xs" style="color: var(--ink-muted);">or</span>
+          <span class="text-xs" style="color: var(--ink-muted);">or use email</span>
           <div class="flex-1 h-px" style="background: var(--border-dim);"></div>
         </div>
 
-        <!-- Email signup -->
         <form method="POST" action="?/email" use:enhance={() => { loading = true; return async ({ update }) => { loading = false; update(); }; }} class="space-y-3">
-          <input type="hidden" name="role" value={role} />
+          <input type="hidden" name="next" value={data?.next ?? ''} />
           <div>
             <label class="label-dark" for="display_name">Name</label>
-            <input id="display_name" name="display_name" type="text" class="input-dark" placeholder="Your name" required />
+            <input id="display_name" name="display_name" type="text" class="input-dark" placeholder="Your name" required maxlength="80" autocomplete="name" />
           </div>
           <div>
             <label class="label-dark" for="email">Email</label>
@@ -94,21 +67,20 @@
           </div>
           <div>
             <label class="label-dark" for="password">Password</label>
-            <input id="password" name="password" type="password" class="input-dark" placeholder="8+ characters" required minlength="8" autocomplete="new-password" />
+            <input id="password" name="password" type="password" class="input-dark" placeholder="10+ characters" required minlength="10" autocomplete="new-password" />
           </div>
           <button type="submit" class="btn-spectral w-full justify-center py-3 rounded-xl mt-1" disabled={loading}>
-            {loading ? 'Creating account…' : `Join as ${role === 'creator' ? 'Creator' : 'Collector'}`}
+            {loading ? 'Creating account…' : 'Create Collector account'}
           </button>
         </form>
 
         <p class="text-center text-xs mt-4" style="color: var(--ink-muted); line-height: 1.5;">
-          By creating an account you agree to our
-          <a href="/legal/terms" class="text-white hover:underline">Terms</a>,
-          <a href="/legal/privacy" class="text-white hover:underline">Privacy Policy</a>,
-          and <a href="/legal/cookies" class="text-white hover:underline">Cookie Notice</a>.
+          By creating an account you agree to our <a href="/legal/terms" class="text-white hover:underline">Terms</a>,
+          <a href="/legal/privacy" class="text-white hover:underline">Privacy Policy</a>, and
+          <a href="/legal/cookies" class="text-white hover:underline">Cookie Notice</a>.
         </p>
         <p class="text-center text-sm mt-3" style="color: var(--ink-muted);">
-          Have an account? <a href="/auth/login" class="text-white font-semibold hover:underline">Sign in</a>
+          Already have an account? <a href="/auth/login" class="text-white font-semibold hover:underline">Sign in</a>
         </p>
       </div>
     {/if}

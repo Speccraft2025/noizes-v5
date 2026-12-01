@@ -30,12 +30,12 @@
   }
 </script>
 
-<svelte:head><title>KYC review — Noizes Admin</title></svelte:head>
+<svelte:head><title>Account review — Noizes Admin</title></svelte:head>
 
 <div class="max-w-5xl mx-auto px-6 py-8">
   <div class="mb-8">
     <p class="t-caption mb-2">Admin</p>
-    <h1 class="text-3xl font-black text-white">Identity verification</h1>
+    <h1 class="text-3xl font-black text-white">Account and identity review</h1>
     <p class="text-sm mt-1" style="color: var(--ink-muted);">
       {pending.length} pending · {reviewed.length} reviewed
     </p>
@@ -56,7 +56,7 @@
   {#if pending.length === 0}
     <div class="glass rounded-2xl p-12 text-center mb-8">
       <p class="t-caption mb-2">All clear</p>
-      <p class="text-sm" style="color: var(--ink-muted);">No verifications waiting for review.</p>
+      <p class="text-sm" style="color: var(--ink-muted);">No applications waiting for review.</p>
     </div>
   {/if}
 
@@ -66,6 +66,7 @@
         <div>
           <p class="text-base font-black text-white">{s.full_name}</p>
           <p class="text-xs font-mono mt-0.5" style="color: var(--ink-muted);">{s.email} · submitted {timeAgo(s.submitted_at)}</p>
+          <p class="text-xs mt-1" style="color: #b6a6ff;">{s.request_type === 'creator_account' ? 'Creator account request' : 'Identity verification'}</p>
         </div>
         <span class="text-xs px-2 py-0.5 rounded-full font-mono" style="background: rgba(123,92,240,0.12); color: #7B5CF0;">pending</span>
       </div>
@@ -162,6 +163,7 @@
           <tr class="border-b text-left" style="border-color: var(--border-dim);">
             <th class="px-5 py-3 t-caption">Name</th>
             <th class="px-5 py-3 t-caption">Email</th>
+            <th class="px-5 py-3 t-caption">Request</th>
             <th class="px-5 py-3 t-caption">Decision</th>
             <th class="px-5 py-3 t-caption">Reviewed</th>
           </tr>
@@ -171,6 +173,7 @@
             <tr class="border-b last:border-0" style="border-color: var(--border-dim);">
               <td class="px-5 py-3 text-sm text-white">{s.full_name}</td>
               <td class="px-5 py-3 text-xs font-mono" style="color: var(--ink-muted);">{s.email}</td>
+              <td class="px-5 py-3 text-xs" style="color: var(--ink-secondary);">{s.request_type === 'creator_account' ? 'Creator account' : 'Identity verification'}</td>
               <td class="px-5 py-3">
                 <span class="text-xs px-2 py-0.5 rounded-full font-mono"
                   style={s.status === 'approved'

@@ -8,15 +8,15 @@ export async function load() {
   });
 
   const [
-    { count: waitlistCount },
+    { count: archivedWaitlistCount },
     { count: userCount },
-    { data: recentWaitlist },
+    { data: recentArchivedWaitlist },
     { data: recentUsers },
     { count: kycPendingCount }
   ] = await Promise.all([
-    sb.from('waitlist').select('*', { count: 'exact', head: true }),
+    sb.from('waitlist_archive').select('*', { count: 'exact', head: true }),
     sb.from('profiles').select('*', { count: 'exact', head: true }),
-    sb.from('waitlist').select('email, role, created_at').order('created_at', { ascending: false }).limit(5),
+    sb.from('waitlist_archive').select('email, role, created_at').order('created_at', { ascending: false }).limit(5),
     sb.from('profiles').select('display_name, email, role, created_at').order('created_at', { ascending: false }).limit(5),
     sb.from('kyc_submissions').select('*', { count: 'exact', head: true }).eq('status', 'pending'),
   ]);
@@ -28,5 +28,5 @@ export async function load() {
   ]);
   const reconciliationCount = (stuckCount ?? 0) + (staleCount ?? 0);
 
-  return { waitlistCount, userCount, recentWaitlist, recentUsers, kycPendingCount, reconciliationCount };
+  return { archivedWaitlistCount, userCount, recentArchivedWaitlist, recentUsers, kycPendingCount, reconciliationCount };
 }

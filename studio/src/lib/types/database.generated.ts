@@ -591,6 +591,7 @@ export type Database = {
           id_number: string
           id_type: string
           music_links: Json
+          request_type: string
           reject_reason: string | null
           reviewed_at: string | null
           reviewer_id: string | null
@@ -610,6 +611,7 @@ export type Database = {
           id_number: string
           id_type: string
           music_links?: Json
+          request_type?: string
           reject_reason?: string | null
           reviewed_at?: string | null
           reviewer_id?: string | null
@@ -629,6 +631,7 @@ export type Database = {
           id_number?: string
           id_type?: string
           music_links?: Json
+          request_type?: string
           reject_reason?: string | null
           reviewed_at?: string | null
           reviewer_id?: string | null
@@ -822,6 +825,8 @@ export type Database = {
           kyc_status: string
           kyc_submitted_at: string | null
           location: string | null
+          social_links: Json
+          music_links: Json
           password_set: boolean
           role: string
           signing_public_key: string | null
@@ -847,6 +852,8 @@ export type Database = {
           kyc_status?: string
           kyc_submitted_at?: string | null
           location?: string | null
+          social_links?: Json
+          music_links?: Json
           password_set?: boolean
           role?: string
           signing_public_key?: string | null
@@ -872,6 +879,8 @@ export type Database = {
           kyc_status?: string
           kyc_submitted_at?: string | null
           location?: string | null
+          social_links?: Json
+          music_links?: Json
           password_set?: boolean
           role?: string
           signing_public_key?: string | null
@@ -1577,7 +1586,7 @@ export type Database = {
           },
         ]
       }
-      waitlist: {
+      waitlist_archive: {
         Row: {
           created_at: string | null
           email: string

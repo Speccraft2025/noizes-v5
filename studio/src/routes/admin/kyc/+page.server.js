@@ -16,7 +16,7 @@ export async function load() {
 
   const { data: submissions } = await sb
     .from('kyc_submissions')
-    .select('id, user_id, full_name, country, id_type, id_number, artist_name, years_active, music_links, social_links, id_document_path, selfie_path, status, reject_reason, submitted_at, reviewed_at')
+    .select('id, user_id, request_type, full_name, country, id_type, id_number, artist_name, years_active, music_links, social_links, id_document_path, selfie_path, status, reject_reason, submitted_at, reviewed_at')
     .order('submitted_at', { ascending: false })
     .limit(50);
 
@@ -61,7 +61,7 @@ async function review({ request, locals }, decision) {
 
   if (!UUID_RE.test(id || '')) return fail(400, { error: 'Submission id required.' });
   if (decision === 'rejected' && !reject_reason) {
-    return fail(400, { error: 'A reject reason is required — the artist sees it on /verify.' });
+    return fail(400, { error: 'A reject reason is required — the artist sees it in Account Settings.' });
   }
   if (reject_reason && reject_reason.length > 300) {
     return fail(400, { error: 'Reject reason is too long (300 chars max).' });
@@ -77,19 +77,24 @@ async function review({ request, locals }, decision) {
     .update({ status: decision, reviewer_id: locals.user.id, reject_reason, reviewed_at: now })
     .eq('id', id)
     .eq('status', 'pending')
-    .select('user_id')
+    .select('user_id, request_type')
     .maybeSingle();
   if (subErr) return fail(500, { error: subErr.message });
   if (!sub) return fail(409, { error: 'Submission already reviewed (or not found).' });
 
+  const profileUpdate = {
+    kyc_status: decision,
+    kyc_reviewed_at: now,
+    kyc_reviewer_id: locals.user.id,
+    kyc_reject_reason: decision === 'rejected' ? reject_reason : null,
+  };
+  if (decision === 'approved' && sub.request_type === 'creator_account') {
+    profileUpdate.role = 'creator';
+  }
+
   const { error: profErr } = await sb
     .from('profiles')
-    .update({
-      kyc_status: decision,
-      kyc_reviewed_at: now,
-      kyc_reviewer_id: locals.user.id,
-      kyc_reject_reason: decision === 'rejected' ? reject_reason : null,
-    })
+    .update(profileUpdate)
     .eq('id', sub.user_id);
   if (profErr) {
     return fail(500, { error: `Submission updated but profile update failed: ${profErr.message} — fix profiles.kyc_status for user ${sub.user_id} manually.` });

@@ -14,6 +14,8 @@ create table if not exists public.profiles (
   is_admin boolean default false,
   bio text,
   location text,
+  social_links jsonb not null default '[]'::jsonb,
+  music_links jsonb not null default '[]'::jsonb,
   created_at timestamptz default now(),
   updated_at timestamptz default now(),
   password_set boolean not null default false
@@ -21,6 +23,12 @@ create table if not exists public.profiles (
 
 alter table public.profiles add column if not exists is_admin boolean default false;
 alter table public.profiles add column if not exists password_set boolean not null default false;
+alter table public.profiles add column if not exists social_links jsonb not null default '[]'::jsonb;
+alter table public.profiles add column if not exists music_links jsonb not null default '[]'::jsonb;
+alter table public.profiles drop constraint if exists profiles_social_links_array_check;
+alter table public.profiles add constraint profiles_social_links_array_check check (jsonb_typeof(social_links) = 'array');
+alter table public.profiles drop constraint if exists profiles_music_links_array_check;
+alter table public.profiles add constraint profiles_music_links_array_check check (jsonb_typeof(music_links) = 'array');
 alter table public.profiles enable row level security;
 drop policy if exists "Profiles are publicly readable" on public.profiles;
 
@@ -43,12 +51,13 @@ end $$;
 create or replace function public.handle_new_user()
 returns trigger as $$
 begin
-  insert into public.profiles (id, email, display_name, role)
+  insert into public.profiles (id, email, display_name, role, password_set)
   values (
     new.id,
     new.email,
     coalesce(new.raw_user_meta_data->>'display_name', split_part(new.email, '@', 1)),
-    coalesce((select role from public.invites where email = lower(new.email)), 'collector')
+    coalesce((select role from public.invites where email = lower(new.email)), 'collector'),
+    coalesce(nullif(new.encrypted_password, ''), '') <> ''
   )
   on conflict (id) do nothing;
   return new;
@@ -90,6 +99,7 @@ alter table public.profiles add column if not exists signing_public_key text;
 create table if not exists public.kyc_submissions (
   id uuid default gen_random_uuid() primary key,
   user_id uuid references public.profiles(id) on delete cascade not null,
+  request_type text not null default 'verification' check (request_type in ('verification', 'creator_account')),
   full_name text not null,
   country text not null,
   id_type text not null,
@@ -102,6 +112,14 @@ create table if not exists public.kyc_submissions (
   submitted_at timestamptz default now(),
   reviewed_at timestamptz
 );
+
+alter table public.kyc_submissions add column if not exists request_type text not null default 'verification';
+alter table public.kyc_submissions drop constraint if exists kyc_submissions_request_type_check;
+alter table public.kyc_submissions add constraint kyc_submissions_request_type_check
+  check (request_type in ('verification', 'creator_account'));
+create unique index if not exists kyc_submissions_one_active_creator_request
+  on public.kyc_submissions (user_id)
+  where request_type = 'creator_account' and status in ('pending', 'approved');
 
 alter table public.kyc_submissions enable row level security;
 
@@ -179,10 +197,16 @@ create trigger protect_privileged_profile_columns
   for each row execute procedure public.protect_privileged_profile_columns();
 
 -- ══════════════════════════════════════════════
--- WAITLIST
+-- ARCHIVED WAITLIST
 -- ══════════════════════════════════════════════
 
-create table if not exists public.waitlist (
+do $$ begin
+  if to_regclass('public.waitlist_archive') is null and to_regclass('public.waitlist') is not null then
+    alter table public.waitlist rename to waitlist_archive;
+  end if;
+end $$;
+
+create table if not exists public.waitlist_archive (
   id uuid default gen_random_uuid() primary key,
   email text unique not null,
   role text default 'collector' check (role in ('creator', 'collector')),
@@ -190,13 +214,13 @@ create table if not exists public.waitlist (
   created_at timestamptz default now()
 );
 
-alter table public.waitlist enable row level security;
-
-do $$ begin
-  if not exists (select 1 from pg_policies where tablename='waitlist' and policyname='Anyone can join waitlist') then
-    create policy "Anyone can join waitlist" on public.waitlist for insert with check (true);
-  end if;
-end $$;
+alter table public.waitlist_archive enable row level security;
+drop policy if exists "Anyone can join waitlist" on public.waitlist_archive;
+revoke all on table public.waitlist_archive from anon, authenticated;
+drop policy if exists "No direct access to waitlist archive" on public.waitlist_archive;
+create policy "No direct access to waitlist archive"
+  on public.waitlist_archive for all to public
+  using (false) with check (false);
 
 -- ══════════════════════════════════════════════
 -- RELEASES
@@ -349,20 +373,11 @@ update public.profiles set is_admin = true where email = 'jayzelisaac@gmail.com'
 
 
 -- ══════════════════════════════════════════════
--- INVITES (invite-only access gate)
+-- INVITES (trusted collaborator role assignment)
 -- ══════════════════════════════════════════════
 --
--- Access to Noizes is invite-only. Before this table existed, "invited" and
--- "signed in with Google for the first time" were indistinguishable: Supabase
--- auto-provisions an auth.users row for any Google account that completes the
--- OAuth flow, on_auth_user_created then minted a profile, and nothing checked
--- whether the email had ever been invited. Any Gmail address could walk in.
---
--- public.invites is now the single source of truth for who is allowed an
--- account. An email must appear here BEFORE an auth.users row can be created
--- for it — enforced at the database level by require_invite_for_new_user()
--- below, so it holds regardless of which auth path (or dashboard setting) is
--- in play.
+-- Public registrations are open and default to Collector. This table remains
+-- for existing trusted collaborator invitations and their Creator role.
 --
 -- ⚠️  BACKFILL ORDER MATTERS: the backfill below grants an invite to every
 -- email currently in public.profiles. Delete any uninvited accounts in
@@ -379,7 +394,7 @@ create table if not exists public.invites (
 alter table public.invites enable row level security;
 
 -- Writes are service-role only (the admin invite action). Admins get read
--- access so the waitlist screen can show who has already been invited.
+-- access so administrators can inspect trusted collaborator invitations.
 do $$ begin
   if not exists (select 1 from pg_policies where tablename='invites' and policyname='Admins can read invites') then
     create policy "Admins can read invites" on public.invites for select
@@ -394,23 +409,8 @@ from public.profiles p
 where p.email is not null
 on conflict (email) do nothing;
 
--- The gate itself. Rejects the insert outright, so no orphaned auth.users row
--- is left behind for an uninvited email and OAuth simply fails.
-create or replace function public.require_invite_for_new_user()
-returns trigger as $$
-begin
-  if not exists (select 1 from public.invites where email = lower(new.email)) then
-    raise exception 'noizes_invite_required: % is not on the invite list', new.email
-      using errcode = 'check_violation';
-  end if;
-  return new;
-end;
-$$ language plpgsql security definer set search_path = public;
-
 drop trigger if exists require_invite_for_new_user on auth.users;
-create trigger require_invite_for_new_user
-  before insert on auth.users
-  for each row execute procedure public.require_invite_for_new_user();
+drop function if exists public.require_invite_for_new_user();
 
 -- Emails are matched case-insensitively everywhere; keep the table canonical.
 create or replace function public.normalize_invite_email()

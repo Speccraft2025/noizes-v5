@@ -1,4 +1,5 @@
 import { fail, redirect } from '@sveltejs/kit';
+import { PUBLIC_SUPABASE_URL } from '$app/env/public';
 
 function safeNext(value) {
   const path = String(value || '');
@@ -30,7 +31,8 @@ export const actions = {
       options: { redirectTo: callback.toString() }
     });
     if (error || !data?.url) return fail(400, { error: 'Google sign-in is unavailable right now. Please try again.' });
-    throw redirect(303, data.url);
+    const supabaseOrigin = new URL(PUBLIC_SUPABASE_URL).origin;
+    throw redirect(303, data.url, { external: [supabaseOrigin] });
   },
 
   email: async (event) => {

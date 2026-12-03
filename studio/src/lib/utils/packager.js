@@ -1,8 +1,9 @@
 import JSZip from 'jszip';
 import { buildExperienceHTML, buildGuide } from './experience.js';
-import { CANONICAL_TEMPLATE, JOURNEY_TEMPLATE, normalizeEdition, normalizeTemplate, TRANSCENDENCE_TEMPLATE, TRANSCENDENCE_V2_TEMPLATE, TRANSCENDENCE_V3_TEMPLATE } from './project.js';
+import { CANONICAL_TEMPLATE, HOUSE_TEMPLATE, JOURNEY_TEMPLATE, normalizeEdition, normalizeTemplate, TRANSCENDENCE_TEMPLATE, TRANSCENDENCE_V2_TEMPLATE, TRANSCENDENCE_V3_TEMPLATE } from './project.js';
 import { buildTranscendenceHTML, TRANSCENDENCE_SCHEMA, QUALITY_PROFILES } from './transcendence.js';
 import { buildJourneyHTML, JOURNEY_SCHEMA } from './journey.js';
+import { buildHouseHTML, HOUSE_SCHEMA, normalizeHouseExperience } from './house.js';
 import { describeFailures, validateTranscendence } from './validateTranscendence.js';
 import { buildWorldData } from '../experiences/transcendence/world-data.js';
 import { normalizeReleaseProject, orderedTracks } from '../domain/release.js';
@@ -59,6 +60,7 @@ export async function buildPackage(input) {
   const isGeographicBuild = isTranscendenceV2Build || isTranscendenceV3Build;
   const isTranscendenceBuild = template === TRANSCENDENCE_TEMPLATE || isGeographicBuild;
   const isJourneyBuild = template === JOURNEY_TEMPLATE;
+  const isHouseBuild = template === HOUSE_TEMPLATE;
   const transcendenceSchema = isTranscendenceV3Build ? TRANSCENDENCE_V3_SCHEMA
     : isTranscendenceV2Build ? TRANSCENDENCE_V2_SCHEMA : TRANSCENDENCE_SCHEMA;
   const transcendence = input.transcendence ?? {};
@@ -566,6 +568,56 @@ export async function buildPackage(input) {
       primary_audio_component: track.primary_audio_component,
     })),
   };
+  let houseBuild = null;
+  if (isHouseBuild) {
+    const roomConfig = normalizeHouseExperience(input.houseExperience ?? extras.houseExperience, tracks);
+    const roomByTrack = new Map(roomConfig.rooms.map((room) => [room.track_id, room]));
+    const houseTracks = trackRecords.map((track) => {
+      const media = (track.components || []).map((id) => componentById.get(id)).filter(Boolean);
+      const video = media.find((component) => component.type === 'video' && component.role === 'music_video')
+        ?? media.find((component) => component.type === 'video');
+      const primaryAudio = componentById.get(track.primary_audio_component);
+      const room = roomByTrack.get(track.track_id);
+      return {
+        track_id: track.track_id,
+        position: track.position,
+        title: track.title,
+        artist: [track.primary_artist, ...(track.featured_artists || [])].filter(Boolean).join(' ft. '),
+        audio_src: primaryAudio?.path || '',
+        video_src: video?.path || '',
+        lyrics: track.lyrics?.timed_lines || [],
+        hidden: track.hidden,
+        room_name: room?.room_name,
+        floor: room?.floor,
+      };
+    });
+    const playback = normalizePlaybackSettings({
+      mode: project.journey.playback_mode || 'sequential',
+      ...project.journey.navigation,
+    });
+    houseBuild = await buildHouseHTML({
+      identity: { title: release.title, artist: release.primary_artist, year: release.year },
+      tracks: houseTracks,
+      playback,
+    });
+    houseBuild.descriptor = {
+      entry: 'experience.html',
+      schema: HOUSE_SCHEMA,
+      template,
+      type: 'listening-house',
+      default_mode: 'room',
+      navigation: 'rooms-and-floors',
+      clock: 'audio.currentTime',
+      timed_lyrics: true,
+      optional_music_video: true,
+      offline: true,
+      room_count: houseTracks.length,
+      floor_count: roomConfig.floor_count,
+    };
+    Object.assign(experienceJson, houseBuild.descriptor, {
+      rooms: roomConfig.rooms.map((room) => ({ ...room })),
+    });
+  }
   if (play.games?.length) {
     experienceJson.play = {
       games: play.games,
@@ -668,7 +720,9 @@ export async function buildPackage(input) {
       ? transcendenceBuild.descriptor
       : journeyBuild
         ? journeyBuild.descriptor
-        : { entry: 'experience.html', schema: '3.0.0', template },
+        : houseBuild
+          ? houseBuild.descriptor
+          : { entry: 'experience.html', schema: '3.0.0', template },
     edition: { path: 'edition.json', edition_id: project.edition.edition_id, applies_to: 'release' },
     authenticity: { path: 'authenticity.json', method: authenticity.method },
     rights: { path: 'rights.json' },
@@ -817,7 +871,8 @@ export async function buildPackage(input) {
   const experienceHTML = isGeographicBuild
     ? (await import('./transcendence-v2.js')).injectTranscendenceArchive(transcendenceBuild.html, archiveData)
     : transcendenceBuild ? transcendenceBuild.html
-    : journeyBuild ? journeyBuild.html : buildExperienceHTML({
+    : journeyBuild ? journeyBuild.html
+    : houseBuild ? houseBuild.html : buildExperienceHTML({
     identity: legacyIdentity,
     edition: fixedEdition,
     rights: releaseRights,

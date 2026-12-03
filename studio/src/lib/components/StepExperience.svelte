@@ -1,12 +1,12 @@
 <script>
   // Step 6 — the experience system.
   //
-  // ULTRA is the default and its authoring is unchanged: choosing it renders the
-  // Guide editor exactly as before. Choosing Transcendence reveals the panel that
-  // measures the recording and lets the creator direct the world built from it.
+  // ULTRA keeps its Guide editor. Transcendence adds an audio-measured landscape;
+  // House That Remembers turns release tracks into customizable listening rooms.
   import { onDestroy } from 'svelte';
-  import { releaseProject, template, transcendence } from '#lib/stores/package.js';
-  import { CANONICAL_TEMPLATE, TRANSCENDENCE_V2_TEMPLATE, TRANSCENDENCE_V3_TEMPLATE } from '#lib/utils/project.js';
+  import { releaseProject, template, transcendence, extras } from '#lib/stores/package.js';
+  import { CANONICAL_TEMPLATE, HOUSE_TEMPLATE, TRANSCENDENCE_V2_TEMPLATE, TRANSCENDENCE_V3_TEMPLATE } from '#lib/utils/project.js';
+  import { normalizeHouseExperience } from '#lib/utils/house.js';
   import { DEFAULT_ART_DIRECTION, LYRIC_FONT_PRESETS, PALETTES, QUALITY_PROFILES, normalizeArtDirection, buildTranscendenceHTML } from '#lib/utils/transcendence.js';
   import { VIEWER_FRAME_BOOTSTRAP } from '#lib/utils/viewer.js';
   import { canDecodeAudio } from '#lib/analysis/decode.js';
@@ -16,7 +16,6 @@
   import TerrainPreview from './TerrainPreview.svelte';
 
   let analysing = false;
-  let showSystemPicker = false;
   let analysisError = '';
   let progress = { percent: 0, label: '' };
   let controller = null;
@@ -24,6 +23,7 @@
   let startedAt = 0;
 
   $: tracks = $releaseProject.tracks ?? [];
+  $: houseRooms = normalizeHouseExperience($extras.houseExperience, tracks);
   $: selectedTrackId = $transcendence.track_id || tracks.find((track) => !track.hidden)?.track_id || tracks[0]?.track_id || '';
   $: selectedTrack = tracks.find((track) => track.track_id === selectedTrackId) ?? null;
   $: art = { ...DEFAULT_ART_DIRECTION, ...normalizeArtDirection($transcendence.art_direction ?? {}) };
@@ -60,10 +60,19 @@
 
   function chooseSystem(next) {
     template.set(next);
-    showSystemPicker = false;
     if ((next === TRANSCENDENCE_V2_TEMPLATE || next === TRANSCENDENCE_V3_TEMPLATE) && !$transcendence.track_id && selectedTrackId) {
       update({ track_id: selectedTrackId });
     }
+  }
+
+  function updateHouseRoom(trackId, patch) {
+    extras.update((value) => ({
+      ...value,
+      houseExperience: {
+        floor_count: 4,
+        rooms: houseRooms.rooms.map((room) => room.track_id === trackId ? { ...room, ...patch } : room),
+      },
+    }));
   }
 
   function moveLandmark(index, patch) {
@@ -281,17 +290,12 @@
   <div>
     <h2 class="t-title mb-1">Experience</h2>
     <p class="text-xs mb-5" style="color: var(--ink-muted);">
-      What a collector opens. Two systems, and they make different kinds of object.<HelpTip field="experience_system" />
+      What a collector opens. Choose one of three release experiences.<HelpTip field="experience_system" />
     </p>
 
-    {#if $template === CANONICAL_TEMPLATE && !showSystemPicker}
-      <div class="flex items-center justify-between gap-4 mb-5 rounded-xl px-3 py-2" style="background:rgba(123,92,240,.07);border:1px solid rgba(123,92,240,.20);">
-        <p class="text-xs" style="color:var(--ink-secondary);"><strong class="text-white">ULTRA</strong> · cinematic release experience</p>
-        <button type="button" class="text-[11px] font-bold shrink-0" style="color:#a991ff;" on:click={() => showSystemPicker = true}>Change system</button>
-      </div>
-    {:else}
-    <div class="grid gap-3 sm:grid-cols-2 mb-5">
+    <div class="grid gap-3 md:grid-cols-3 mb-5">
       <button type="button" class="text-left rounded-2xl p-4 transition-all duration-200"
+        aria-pressed={$template === CANONICAL_TEMPLATE}
         style={$template === CANONICAL_TEMPLATE
           ? 'background: rgba(123,92,240,0.10); border: 1px solid rgba(123,92,240,0.55);'
           : 'background: rgba(255,255,255,0.02); border: 1px solid var(--border-dim);'}
@@ -307,12 +311,13 @@
       </button>
 
       <button type="button" class="text-left rounded-2xl p-4 transition-all duration-200"
+        aria-pressed={$template === TRANSCENDENCE_V3_TEMPLATE}
         style={$template === TRANSCENDENCE_V3_TEMPLATE
           ? 'background: rgba(123,92,240,0.10); border: 1px solid rgba(123,92,240,0.55);'
           : 'background: rgba(255,255,255,0.02); border: 1px solid var(--border-dim);'}
         on:click={() => chooseSystem(TRANSCENDENCE_V3_TEMPLATE)}>
         <div class="flex items-center justify-between mb-2">
-          <span class="text-sm font-black text-white">TRANSCENDENCE V3</span>
+          <span class="text-sm font-black text-white">TRANSCENDENCE</span>
           {#if $template === TRANSCENDENCE_V3_TEMPLATE}<span class="text-[10px] font-bold" style="color:#7B5CF0;">SELECTED</span>{/if}
         </div>
         <p class="text-xs leading-relaxed" style="color: var(--ink-secondary);">
@@ -320,13 +325,76 @@
           the recording's real time-frequency structure, with a comfort-directed flight.
         </p>
       </button>
+
+      <button type="button" class="text-left rounded-2xl p-4 transition-all duration-200"
+        aria-pressed={$template === HOUSE_TEMPLATE}
+        style={$template === HOUSE_TEMPLATE
+          ? 'background: rgba(123,92,240,0.10); border: 1px solid rgba(123,92,240,0.55);'
+          : 'background: rgba(255,255,255,0.02); border: 1px solid var(--border-dim);'}
+        on:click={() => chooseSystem(HOUSE_TEMPLATE)}>
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-sm font-black text-white">THE HOUSE THAT REMEMBERS</span>
+          {#if $template === HOUSE_TEMPLATE}<span class="text-[10px] font-bold" style="color:#7B5CF0;">SELECTED</span>{/if}
+        </div>
+        <p class="text-xs leading-relaxed" style="color: var(--ink-secondary);">
+          A listening house with a room for each track, synchronized lyrics, optional video, and floor-by-floor navigation.
+        </p>
+      </button>
     </div>
-    {/if}
   </div>
 
   {#if $template === CANONICAL_TEMPLATE}
     <div class="border-t pt-8" style="border-color: var(--border-dim);">
       <StepGuide />
+    </div>
+  {:else if $template === HOUSE_TEMPLATE}
+    <div class="border-t pt-8 space-y-5" style="border-color: var(--border-dim);">
+      <section class="house-setup">
+        <p class="t-caption mb-2">The house</p>
+        <h3 class="house-heading">Make a room for every track.</h3>
+        <p class="house-description">
+          Studio carries each track's audio, timed lyrics, and optional music video into its room. Name rooms and assign them to one of four floors; the corridor and track list are built into the package.
+        </p>
+      </section>
+
+      {#if tracks.length}
+        <div class="house-room-list" aria-label="House room assignments">
+          {#each houseRooms.rooms as room, index (room.track_id)}
+            {@const track = tracks.find((item) => item.track_id === room.track_id)}
+            <article class="house-room-row">
+              <span class="house-room-number">{String(track?.position || index + 1).padStart(2, '0')}</span>
+              <div class="house-room-track">
+                <strong>{track?.title || 'Untitled track'}</strong>
+                <small>{track?.primary_artist || $releaseProject.release.primary_artist || 'Artist pending'}</small>
+              </div>
+              <label class="house-room-field">
+                <span>Room name</span>
+                <input
+                  type="text"
+                  maxlength="48"
+                  value={room.room_name}
+                  aria-label={`Room name for ${track?.title || 'untitled track'}`}
+                  on:input={(event) => updateHouseRoom(room.track_id, { room_name: event.currentTarget.value })}
+                />
+              </label>
+              <label class="house-room-field house-floor-field">
+                <span>Floor</span>
+                <select
+                  value={room.floor}
+                  aria-label={`Floor for ${track?.title || 'untitled track'}`}
+                  on:change={(event) => updateHouseRoom(room.track_id, { floor: Number(event.currentTarget.value) })}
+                >
+                  {#each [1, 2, 3, 4] as floor}<option value={floor}>Floor {floor}</option>{/each}
+                </select>
+              </label>
+            </article>
+          {/each}
+        </div>
+      {:else}
+        <p class="house-empty">Add tracks in Assets to create rooms in the house.</p>
+      {/if}
+
+      <p class="house-preview-note">The Experience preview in Rights &amp; export opens the compiled, offline-ready house.</p>
     </div>
   {:else}
     <div class="border-t pt-8 space-y-8" style="border-color: var(--border-dim);">
@@ -735,5 +803,25 @@
     width: 100%;
     min-width: 0;
     max-width: 100%;
+  }
+  .house-setup { max-width: 720px; }
+  .house-heading { margin: 0; color: #fff; font-size: 1.2rem; font-weight: 800; }
+  .house-description, .house-preview-note, .house-empty { color: var(--ink-muted); font-size: .78rem; line-height: 1.55; }
+  .house-description { max-width: 620px; margin: 7px 0 0; }
+  .house-room-list { display: grid; gap: 8px; }
+  .house-room-row { display: grid; grid-template-columns: 36px minmax(100px, .85fr) minmax(160px, 1.2fr) 120px; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--border-dim); border-radius: 12px; background: rgba(255,255,255,.02); }
+  .house-room-number { color: #d8a55e; font: 700 .72rem 'Arial Narrow', sans-serif; letter-spacing: .1em; }
+  .house-room-track strong, .house-room-track small, .house-room-field span { display: block; }
+  .house-room-track strong { overflow: hidden; color: #fff; font-size: .78rem; text-overflow: ellipsis; white-space: nowrap; }
+  .house-room-track small { margin-top: 3px; overflow: hidden; color: var(--ink-muted); font-size: .68rem; text-overflow: ellipsis; white-space: nowrap; }
+  .house-room-field span { margin-bottom: 4px; color: var(--ink-muted); font-size: .64rem; }
+  .house-room-field input, .house-room-field select { width: 100%; min-height: 36px; padding: 7px 9px; border: 1px solid var(--border-dim); border-radius: 8px; background: rgba(0,0,0,.28); color: #f5f2ec; font-size: .74rem; }
+  .house-room-field select option { background: #111; }
+  .house-preview-note { margin: 0; }
+  @media (max-width: 700px) {
+    .house-room-row { grid-template-columns: 28px minmax(0, 1fr) 106px; gap: 9px; }
+    .house-room-track { grid-column: 2 / 4; }
+    .house-room-field { grid-column: 2; }
+    .house-floor-field { grid-column: 3; }
   }
 </style>

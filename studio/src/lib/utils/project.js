@@ -4,10 +4,11 @@ export const TRANSCENDENCE_V2_TEMPLATE = 'transcendence-v2';
 export const TRANSCENDENCE_V2_EXPERIMENTAL = TRANSCENDENCE_V2_TEMPLATE;
 export const TRANSCENDENCE_V3_TEMPLATE = 'transcendence-v3';
 export const JOURNEY_TEMPLATE = 'journey-v1';
+export const HOUSE_TEMPLATE = 'house-that-remembers-v1';
 export const STANDARD_EDITION_TYPE = 'fixed';
 
 /** The experience systems a creator may choose between. ULTRA leads: it is the default. */
-export const EXPERIENCE_SYSTEMS = [CANONICAL_TEMPLATE, TRANSCENDENCE_TEMPLATE, TRANSCENDENCE_V2_TEMPLATE, TRANSCENDENCE_V3_TEMPLATE, JOURNEY_TEMPLATE];
+export const EXPERIENCE_SYSTEMS = [CANONICAL_TEMPLATE, TRANSCENDENCE_TEMPLATE, TRANSCENDENCE_V2_TEMPLATE, TRANSCENDENCE_V3_TEMPLATE, JOURNEY_TEMPLATE, HOUSE_TEMPLATE];
 
 // Values from templates that no longer exist. They collapse to ULTRA rather than
 // erroring, so an old draft still opens.

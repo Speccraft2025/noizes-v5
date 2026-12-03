@@ -135,6 +135,9 @@ What surrounds the music.
 - **Notes** — PDF liner notes and booklets become tactile objects on the Note Wall
 - **Play** — optional interactive additions
 
+If a restored note has no file, remove its entry and add the PDF again here
+before compiling.
+
 Everything here is optional. A release with none of it is still complete.
 
 ---

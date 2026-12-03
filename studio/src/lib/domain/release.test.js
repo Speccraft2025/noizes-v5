@@ -274,7 +274,7 @@ describe('release publication validation', () => {
 
   it('accepts a confirmed PDF permission and rejects an orphaned permission record', () => {
     const project = publishableProject();
-    project.extras = { pdfs: [{ id: 'liner-note', title: 'Liner note', file: { name: 'notes.pdf' } }] };
+    project.extras = { pdfs: [{ id: 'liner-note', title: 'Liner note', name: 'notes.pdf', file: { name: 'notes.pdf' } }] };
     project.rights.asset_permissions = [{ asset_id: 'liner-note', confirmed: true, basis: 'Creator-owned' }];
     expect(validateReleaseProject(project).errors.map((issue) => issue.code)).not.toContain('permission_asset_missing');
     expect(validateReleaseProject(project).errors.map((issue) => issue.code)).not.toContain('extra_pdf_file_missing');

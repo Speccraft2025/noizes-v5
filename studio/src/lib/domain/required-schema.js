@@ -13,6 +13,7 @@
 const MULTI_TRACK = 'multi-track-phase-1-2026-07-31.sql';
 const DROP_PAGES = 'drop-pages-2026-08-03.sql';
 const EXCHANGE_ROTATION = 'exchange-rotation-2026-10-24.sql';
+const COLLECTOR_SIGNUP = '20261130122631_retire_waitlist_enable_collector_signup_creator_requests.sql';
 
 /**
  * Tables the app cannot function without, each with the columns that a
@@ -42,14 +43,14 @@ export const REQUIRED_SCHEMA = {
   },
   acquisitions: { migration: 'supabase_schema.sql', columns: [] },
   profiles: {
-    migration: '20261130121322_retire_waitlist_enable_collector_signup_creator_requests.sql',
+    migration: COLLECTOR_SIGNUP,
     columns: [
-      ['social_links', '20261130121322_retire_waitlist_enable_collector_signup_creator_requests.sql'],
-      ['music_links', '20261130121322_retire_waitlist_enable_collector_signup_creator_requests.sql'],
+      ['social_links', COLLECTOR_SIGNUP],
+      ['music_links', COLLECTOR_SIGNUP],
     ],
   },
   invites: { migration: 'supabase_schema.sql', columns: [] },
-  waitlist_archive: { migration: '20261130121322_retire_waitlist_enable_collector_signup_creator_requests.sql', columns: [] },
+  waitlist_archive: { migration: COLLECTOR_SIGNUP, columns: [] },
   offers: { migration: 'provenance-resale-2026-07-26.sql', columns: [] },
   payment_intents: { migration: 'provenance-resale-2026-07-26.sql', columns: [] },
   provenance_events: { migration: 'provenance-resale-2026-07-26.sql', columns: [] },
@@ -57,8 +58,8 @@ export const REQUIRED_SCHEMA = {
   creator_signing_keys: { migration: 'supabase_schema.sql', columns: [] },
   registry_signing_key: { migration: 'supabase_schema.sql', columns: [] },
   kyc_submissions: {
-    migration: '20261130121322_retire_waitlist_enable_collector_signup_creator_requests.sql',
-    columns: [['request_type', '20261130121322_retire_waitlist_enable_collector_signup_creator_requests.sql']],
+    migration: COLLECTOR_SIGNUP,
+    columns: [['request_type', COLLECTOR_SIGNUP]],
   },
 
   // The normalized multi-track foundation.

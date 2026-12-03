@@ -39,8 +39,10 @@ is locked until you publish.
 | 8 | **Publish** | Compile, verify, release |
 
 **Your work saves itself.** Studio keeps a draft as you go and shows a **Saved**
-marker. Close the tab and come back; you will land on the same step with your
-files still attached. Drafts belong to your signed-in account, so sign in first.
+marker. A normal IndexedDB restore brings uploaded files back with the draft. If
+Studio has to recover from its metadata-only localStorage copy, it warns you that
+you may need to select uploaded files again. Drafts belong to your signed-in
+account, so sign in first.
 
 ---
 
@@ -130,8 +132,11 @@ What surrounds the music.
 
 - **Artist statement** — what lives behind this work
 - **Links** — merch, tickets, your site
-- **Notes** — a wall collectors can leave marks on
+- **Notes** — PDF liner notes and booklets become tactile objects on the Note Wall
 - **Play** — optional interactive additions
+
+If a restored note has no file, remove its entry and add the PDF again here
+before compiling.
 
 Everything here is optional. A release with none of it is still complete.
 
@@ -186,6 +191,7 @@ disabled until every error clears.** Common blockers:
 | Track artwork must reference an asset owned by the same track | Step 3 |
 | Track IDs must be unique | Step 2 |
 | An edition must apply to the complete release | Step 7 |
+| A PDF note has no available file | Remove that note and add the PDF again under Extras |
 
 Warnings are advice, not blockers. Read them anyway.
 

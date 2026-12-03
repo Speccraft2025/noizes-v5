@@ -274,11 +274,30 @@ describe('release publication validation', () => {
 
   it('accepts a confirmed PDF permission and rejects an orphaned permission record', () => {
     const project = publishableProject();
-    project.extras = { pdfs: [{ id: 'liner-note', title: 'Liner note', file: { name: 'notes.pdf' } }] };
+    project.extras = { pdfs: [{ id: 'liner-note', title: 'Liner note', name: 'notes.pdf', file: { name: 'notes.pdf' } }] };
     project.rights.asset_permissions = [{ asset_id: 'liner-note', confirmed: true, basis: 'Creator-owned' }];
     expect(validateReleaseProject(project).errors.map((issue) => issue.code)).not.toContain('permission_asset_missing');
+    expect(validateReleaseProject(project).errors.map((issue) => issue.code)).not.toContain('extra_pdf_file_missing');
     project.extras.pdfs = [];
     expect(validateReleaseProject(project).errors.map((issue) => issue.code)).toContain('permission_asset_missing');
+  });
+
+  it('blocks compiling a PDF extra when its file is unavailable', () => {
+    const project = publishableProject();
+    project.extras = { pdfs: [{ id: 'liner-note', title: 'Liner note', name: 'notes.pdf' }] };
+
+    const missingFile = validateReleaseProject(project).errors.find((issue) => issue.code === 'extra_pdf_file_missing');
+    expect(missingFile).toMatchObject({ path: 'extras.pdfs[0].file' });
+    expect(missingFile.message).toContain('Liner note');
+  });
+
+  it('accepts PDF MIME data and rejects non-PDF files in Extras', () => {
+    const project = publishableProject();
+    project.extras = { pdfs: [{ id: 'mime-pdf', title: 'MIME PDF', name: 'notes', file: { type: 'application/pdf' } }] };
+    expect(validateReleaseProject(project).errors.map((issue) => issue.code)).not.toContain('extra_pdf_file_missing');
+
+    project.extras.pdfs = [{ id: 'text-file', title: 'Text file', name: 'notes.txt', file: { type: 'text/plain' } }];
+    expect(validateReleaseProject(project).errors.map((issue) => issue.code)).toContain('extra_pdf_file_missing');
   });
 
   it('rejects track-level edition supply and a mismatched edition release', () => {

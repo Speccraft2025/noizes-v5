@@ -53,9 +53,10 @@ describe('the manifest stays honest', () => {
 
   it('points at migrations that exist on disk', () => {
     const backend = fileURLToPath(new URL('../../../../backend', import.meta.url));
-    const files = new Set(readdirSync(backend));
+    const supabaseMigrations = fileURLToPath(new URL('../../../../supabase/migrations', import.meta.url));
+    const files = new Set([...readdirSync(backend), ...readdirSync(supabaseMigrations)]);
     for (const [table, spec] of Object.entries(REQUIRED_SCHEMA)) {
-      expect(files.has(spec.migration), `${table} → ${spec.migration} not in backend/`).toBe(true);
+      expect(files.has(spec.migration), `${table} → ${spec.migration} not in backend/ or supabase/migrations/`).toBe(true);
     }
   });
 

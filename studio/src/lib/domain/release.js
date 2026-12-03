@@ -729,6 +729,14 @@ export function validateReleaseProject(project, options = {}) {
     }
   }
 
+  for (const [index, pdf] of (project?.extras?.pdfs || []).entries()) {
+    const hasPdfFile = Boolean(pdf?.file && (pdf.file.type === 'application/pdf' || clean(pdf?.name).toLowerCase().endsWith('.pdf')));
+    if (!hasPdfFile) {
+      const label = clean(pdf?.title) || clean(pdf?.name) || `PDF note ${index + 1}`;
+      add('error', 'extra_pdf_file_missing', `extras.pdfs[${index}].file`, `“${label}” has no available PDF file. Re-add it in Extras before compiling.`);
+    }
+  }
+
   const permissionByAsset = new Map((project?.rights?.asset_permissions || []).map((permission) => [permission.asset_id, permission]));
   const permissionAssets = [
     ...(project?.audio_assets || []),

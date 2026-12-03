@@ -39,7 +39,7 @@
     ...($extras.pdfs || []).map((pdf, i) => ({ asset_id: pdf.id || `extra-pdf-${i + 1}`, title: pdf.title, filename: pdf.name, role: 'notes', type: 'document' })),
   ];
   $: creditRecords = Array.isArray($rights.credit_records) ? $rights.credit_records : [];
-  $: validation = validateReleaseProject($releaseProject);
+  $: validation = validateReleaseProject({ ...$releaseProject, extras: $extras });
 
   onMount(() => {
     releaseProject.update((p) => mergeFeaturedCreditRecords(p));

@@ -3,6 +3,13 @@
 All notable changes to Noizes are documented here.
 Version format: MAJOR.MINOR.PATCH.MICRO — dates are YYYY-MM-DD.
 
+## [0.2.0.1] - 2026-12-03
+
+### Fixed
+- Release review now recognizes PDFs added under Extras, so their permission records no longer block compiling the bake.
+- If a restored draft has a PDF note without its file, validation asks the creator to add the file again instead of silently omitting it from the package.
+- Schema readiness now points to the actual collector signup migration and recognizes migrations in both SQL directories.
+
 ## [0.2.0.0] - 2026-10-31
 
 ### Added

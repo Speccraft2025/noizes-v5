@@ -49,5 +49,6 @@ describe('Studio workflow contract', () => {
 
   it('validates permissions for PDFs held in the separate Extras store', () => {
     expect(rights).toContain('$: validation = validateReleaseProject({ ...$releaseProject, extras: $extras });');
+    expect(rights).toContain('continueDisabled={validation.errors.length > 0}');
   });
 });

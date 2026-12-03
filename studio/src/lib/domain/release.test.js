@@ -281,6 +281,15 @@ describe('release publication validation', () => {
     expect(validateReleaseProject(project).errors.map((issue) => issue.code)).toContain('permission_asset_missing');
   });
 
+  it('blocks compiling a PDF extra when its file is unavailable', () => {
+    const project = publishableProject();
+    project.extras = { pdfs: [{ id: 'liner-note', title: 'Liner note', name: 'notes.pdf' }] };
+
+    const missingFile = validateReleaseProject(project).errors.find((issue) => issue.code === 'extra_pdf_file_missing');
+    expect(missingFile).toMatchObject({ path: 'extras.pdfs[0].file' });
+    expect(missingFile.message).toContain('Liner note');
+  });
+
   it('rejects track-level edition supply and a mismatched edition release', () => {
     const project = publishableProject();
     project.tracks[0].edition_size = 10;

@@ -39,8 +39,10 @@ is locked until you publish.
 | 8 | **Publish** | Compile, verify, release |
 
 **Your work saves itself.** Studio keeps a draft as you go and shows a **Saved**
-marker. Close the tab and come back; you will land on the same step with your
-files still attached. Drafts belong to your signed-in account, so sign in first.
+marker. A normal IndexedDB restore brings uploaded files back with the draft. If
+Studio has to recover from its metadata-only localStorage copy, it warns you that
+you may need to select uploaded files again. Drafts belong to your signed-in
+account, so sign in first.
 
 ---
 

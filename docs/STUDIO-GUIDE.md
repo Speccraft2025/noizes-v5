@@ -130,7 +130,7 @@ What surrounds the music.
 
 - **Artist statement** — what lives behind this work
 - **Links** — merch, tickets, your site
-- **Notes** — a wall collectors can leave marks on
+- **Notes** — PDF liner notes and booklets become tactile objects on the Note Wall
 - **Play** — optional interactive additions
 
 Everything here is optional. A release with none of it is still complete.
@@ -186,6 +186,7 @@ disabled until every error clears.** Common blockers:
 | Track artwork must reference an asset owned by the same track | Step 3 |
 | Track IDs must be unique | Step 2 |
 | An edition must apply to the complete release | Step 7 |
+| A PDF note has no available file | Remove that note and add the PDF again under Extras |
 
 Warnings are advice, not blockers. Read them anyway.
 

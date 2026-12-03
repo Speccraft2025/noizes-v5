@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 const page = readFileSync(new URL('./+page.svelte', import.meta.url), 'utf8');
 const extras = readFileSync(new URL('../../../lib/components/StepExtras.svelte', import.meta.url), 'utf8');
 const navigation = readFileSync(new URL('../../../lib/stores/studio-nav.js', import.meta.url), 'utf8');
+const rights = readFileSync(new URL('../../../lib/components/studio/StepRightsExportNew.svelte', import.meta.url), 'utf8');
 
 describe('Studio workflow contract', () => {
   it('has the seven focused product steps in order', () => {
@@ -44,5 +45,9 @@ describe('Studio workflow contract', () => {
     // would be megabytes and could go stale against a re-uploaded master.
     expect(page).toContain('draftableTranscendence(get(transcendence))');
     expect(page).toContain('terrain: null, analysis: null');
+  });
+
+  it('validates permissions for PDFs held in the separate Extras store', () => {
+    expect(rights).toContain('$: validation = validateReleaseProject({ ...$releaseProject, extras: $extras });');
   });
 });

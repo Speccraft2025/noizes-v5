@@ -55,7 +55,7 @@ async function fetchEligibleReleases(admin) {
     'id', 'artist_id', 'artist_name', 'title', 'description', 'drop_description',
     'genre', 'genres', 'label', 'catalogue_number', 'release_type', 'year',
     'location', 'track_count', 'edition_type', 'edition_name', 'edition_size',
-    'price', 'currency', 'acquired_count', 'cover_path', 'slug', 'artist_slug',
+    'price', 'currency', 'acquired_count', 'cover_path', 'nz_path', 'slug', 'artist_slug',
     'status', 'visibility', 'withdrawn_at', 'created_at', 'published_at',
   ].join(', ');
   const releases = [];
@@ -218,19 +218,25 @@ export async function loadExchangePage(event) {
   if (countErrorValue) console.error('[exchange] appreciation counts failed:', countErrorValue);
   if (userRows.error) console.error('[exchange] current appreciation state failed:', userRows.error);
 
-  const items = pagination.items.map((release) => ({
-    ...release,
-    cover_url: release.cover_path
-      ? admin.storage.from('releases').getPublicUrl(release.cover_path).data?.publicUrl ?? null
-      : null,
-    short_description: String(release.drop_description || release.description || 'A complete .nz cultural object.')
-      .replace(/\s+/g, ' ').trim().slice(0, 160),
-    availability: release.edition_size == null
-      ? 'Available'
-      : `${Math.max(0, release.edition_size - (release.acquired_count ?? 0))} available`,
-    edition_summary: `${release.edition_name || release.edition_type || 'First Edition'} · ${release.edition_size == null ? 'Available' : `${Math.max(0, release.edition_size - (release.acquired_count ?? 0))} available`}`,
-    appreciation_count: countErrorValue ? null : countByRelease[release.id] ?? 0,
-  }));
+  const items = pagination.items.map((release) => {
+    // Keep the private package location on the server. The Exchange only
+    // needs to know whether an embedded preview can be opened.
+    const { nz_path, ...publicRelease } = release;
+    return {
+      ...publicRelease,
+      preview_available: Boolean(nz_path),
+      cover_url: release.cover_path
+        ? admin.storage.from('releases').getPublicUrl(release.cover_path).data?.publicUrl ?? null
+        : null,
+      short_description: String(release.drop_description || release.description || 'A complete .nz cultural object.')
+        .replace(/\s+/g, ' ').trim().slice(0, 160),
+      availability: release.edition_size == null
+        ? 'Available'
+        : `${Math.max(0, release.edition_size - (release.acquired_count ?? 0))} available`,
+      edition_summary: `${release.edition_name || release.edition_type || 'First Edition'} · ${release.edition_size == null ? 'Available' : `${Math.max(0, release.edition_size - (release.acquired_count ?? 0))} available`}`,
+      appreciation_count: countErrorValue ? null : countByRelease[release.id] ?? 0,
+    };
+  });
 
   event.setHeaders({ 'cache-control': 'private, max-age=30, stale-while-revalidate=60' });
   return {

@@ -3,6 +3,7 @@
   import { page } from '$app/state';
   import { onDestroy, onMount, tick } from 'svelte';
   import { appreciationPressedState, setAppreciationOptimistically } from '#lib/domain/appreciation.js';
+  import { embeddedExperiencePath } from '#lib/domain/experience-preview.js';
 
   export let data;
 
@@ -33,6 +34,20 @@
   let priorHeaderInert = false;
   let isNavigatingExchange = false;
   let navigationRequest = 0;
+  let coverAccents = {};
+  let activePreviewId = null;
+  let activePreviewFrame;
+  let previewCountdown = null;
+  let previewCountdownTimer;
+  let activeHoldItemId = null;
+  let holdSeconds = 0;
+  let holdProgress = 0;
+  let holdTimer;
+  let holdStartedAt = 0;
+  let holdPointerId = null;
+  let holdTriggered = false;
+  let suppressExploreClick = false;
+  const accentRequests = new Set();
   $: items = data.items ?? [];
   $: if (data.query !== undefined && data.query !== searchValue) searchValue = data.query ?? '';
 
@@ -67,6 +82,140 @@
 
   function setCount(id, value) {
     appreciationCounts = { ...appreciationCounts, [id]: value };
+  }
+
+  function releaseGenres(item) {
+    const values = [item?.genres, item?.genre].flatMap((value) => {
+      if (Array.isArray(value)) return value;
+      return String(value ?? '').split(/[,;/|]/);
+    });
+    return [...new Set(values.map((value) => String(value).trim()).filter(Boolean))].slice(0, 3);
+  }
+
+  function sampleCoverAccent(item) {
+    if (!item?.cover_url || accentRequests.has(item.id)) return;
+    accentRequests.add(item.id);
+
+    // Sample a tiny copy of the uploaded cover. A missing storage CORS header
+    // only skips the accent; it never affects the artwork itself.
+    const image = new Image();
+    image.crossOrigin = 'anonymous';
+    image.onload = () => {
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = 32;
+        canvas.height = 32;
+        const context = canvas.getContext('2d', { willReadFrequently: true });
+        if (!context) return;
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
+        let bestColor = null;
+        let bestScore = -Infinity;
+        for (let index = 0; index < pixels.length; index += 16) {
+          const red = pixels[index];
+          const green = pixels[index + 1];
+          const blue = pixels[index + 2];
+          const maximum = Math.max(red, green, blue);
+          const minimum = Math.min(red, green, blue);
+          const lightness = (maximum + minimum) / 510;
+          const saturation = maximum === 0 ? 0 : (maximum - minimum) / maximum;
+          if (lightness < 0.12 || lightness > 0.84 || saturation < 0.24) continue;
+          const score = saturation - Math.abs(lightness - 0.48) * 0.38;
+          if (score > bestScore) {
+            bestScore = score;
+            bestColor = `rgb(${red} ${green} ${blue})`;
+          }
+        }
+        if (bestColor) coverAccents = { ...coverAccents, [item.id]: bestColor };
+      } catch {
+        // Some public storage hosts do not permit canvas sampling.
+      }
+    };
+    image.src = item.cover_url;
+  }
+
+  function togglePreview(item) {
+    if (activePreviewId === item.id) {
+      activePreviewId = null;
+      activePreviewFrame = null;
+      previewCountdown = null;
+      clearInterval(previewCountdownTimer);
+      previewCountdownTimer = undefined;
+      return;
+    }
+    if (!item.preview_available) {
+      flashFeedback(item.id, 'Experience preview is not available for this release yet.');
+      return;
+    }
+    activePreviewId = item.id;
+    activePreviewFrame = null;
+    previewCountdown = null;
+    clearInterval(previewCountdownTimer);
+    previewCountdownTimer = undefined;
+  }
+
+  function handleExperienceMessage(event) {
+    if (event.origin !== window.location.origin || event.source !== activePreviewFrame?.contentWindow) return;
+    if (event.data?.type !== 'noizes:preview:started') return;
+    clearInterval(previewCountdownTimer);
+    previewCountdown = 9;
+    previewCountdownTimer = setInterval(() => {
+      if (previewCountdown <= 0) {
+        clearInterval(previewCountdownTimer);
+        previewCountdownTimer = undefined;
+        return;
+      }
+      previewCountdown -= 1;
+    }, 1000);
+  }
+
+  function goToRelease(item) {
+    if (data.query) trackAnalytics('search_result_opened', item.id);
+    trackAnalytics('release_explored', item.id);
+    void goto(`/drop/${item.artist_slug}/${item.slug}`);
+  }
+
+  function beginExploreHold(event, item) {
+    if (event.button !== undefined && event.button !== 0) return;
+    clearInterval(holdTimer);
+    activeHoldItemId = item.id;
+    holdStartedAt = performance.now();
+    holdPointerId = event.pointerId;
+    holdProgress = 0;
+    holdSeconds = 0;
+    holdTriggered = false;
+    holdTimer = setInterval(() => {
+      const elapsed = performance.now() - holdStartedAt;
+      holdProgress = Math.min(1, elapsed / 2000);
+      holdSeconds = Math.min(2, Math.floor(elapsed / 1000));
+      if (elapsed >= 2000 && !holdTriggered) {
+        holdTriggered = true;
+        suppressExploreClick = true;
+        goToRelease(item);
+      }
+    }, 40);
+  }
+
+  function finishExploreHold(event) {
+    if (holdPointerId !== null && event?.pointerId !== undefined && event.pointerId !== holdPointerId) return;
+    clearInterval(holdTimer);
+    holdTimer = undefined;
+    activeHoldItemId = null;
+    holdPointerId = null;
+    holdSeconds = 0;
+    holdProgress = 0;
+    if (holdTriggered) {
+      setTimeout(() => { suppressExploreClick = false; }, 350);
+    }
+    holdTriggered = false;
+  }
+
+  function handleExploreClick(item) {
+    if (suppressExploreClick) {
+      suppressExploreClick = false;
+      return;
+    }
+    togglePreview(item);
   }
 
   function flashFeedback(id, message, kind = 'success') {
@@ -384,6 +533,8 @@
     clearTimeout(searchTimer);
     clearTimeout(analyticsTimer);
     clearTimeout(impressionTimer);
+    clearInterval(previewCountdownTimer);
+    clearInterval(holdTimer);
     Object.values(feedbackTimers).forEach(clearTimeout);
     void flushAnalytics();
     void flushImpressions();
@@ -403,6 +554,9 @@
 <svelte:window
   on:keydown={handleWindowKeydown}
   on:popstate={syncDrawerFromLocation}
+  on:pointerup={finishExploreHold}
+  on:pointercancel={finishExploreHold}
+  on:message={handleExperienceMessage}
 ></svelte:window>
 
 <main class="exchange-page" aria-hidden={drawerOpen ? 'true' : undefined} inert={drawerOpen}>
@@ -465,9 +619,42 @@
         {/each}
       {:else if items.length}
         {#each items as item (item.id)}
-          <article class="release-row" use:observeRelease={item.id}>
-            <div class="appreciation-column">
-      <button
+          <article
+            class:preview-active={activePreviewId === item.id}
+            class="release-row"
+            style={`--card-accent: ${coverAccents[item.id] ?? '#8a5cff'};`}
+            use:observeRelease={item.id}
+          >
+            {#if item.cover_url && !artworkFailed[item.id]}
+              <img class="object-backdrop" src={item.cover_url} alt="" aria-hidden="true" loading="lazy" decoding="async" />
+            {/if}
+            <div class="object-shade" aria-hidden="true"></div>
+
+            {#if activePreviewId === item.id}
+              <iframe
+                bind:this={activePreviewFrame}
+                class="experience-preview-frame"
+                src={embeddedExperiencePath(item)}
+                title={`Nine second preview of ${item.title} by ${item.artist_name}`}
+                allow="autoplay"
+              ></iframe>
+            {/if}
+
+            <div class="release-copy release-overlay" aria-hidden={activePreviewId === item.id} inert={activePreviewId === item.id}>
+              <h2><a href={`/drop/${item.artist_slug}/${item.slug}`} on:click={() => { if (data.query) trackAnalytics('search_result_opened', item.id); trackAnalytics('release_explored', item.id); }}>{item.title}</a></h2>
+              <p class="artist-name">{item.artist_name}</p>
+              <p class="edition-summary">{item.edition_summary}</p>
+              <p class="description">{item.short_description}</p>
+            </div>
+
+            {#if releaseGenres(item).length}
+              <div class="genre-list release-overlay" aria-label="Genres" aria-hidden={activePreviewId === item.id} inert={activePreviewId === item.id}>
+                {#each releaseGenres(item) as genre (genre)}<span>{genre}</span>{/each}
+              </div>
+            {/if}
+
+            <div class="appreciation-column release-overlay" aria-hidden={activePreviewId === item.id} inert={activePreviewId === item.id}>
+              <button
                 class:appreciated={appreciated[item.id]}
                 class:pending={pending[item.id]}
                 class="appreciation-button"
@@ -481,13 +668,8 @@
                 on:click={() => appreciate(item)}
               >
                 <svg aria-hidden="true" viewBox="0 0 32 32">
-                  <path
-                    d="M16 3.5 18.9 13l9.6 3-9.6 2.9-2.9 9.6-3-9.6-9.5-2.9 9.5-3L16 3.5Z"
-                  ></path>
-
-                  <path
-                    d="m25.2 3 .9 3.2 3.2.9-3.2.9-.9 3.2-.9-3.2-3.2-.9 3.2-.9.9-3.2Z"
-                  ></path>
+                  <path d="M16 3.5 18.9 13l9.6 3-9.6 2.9-2.9 9.6-3-9.6-9.5-2.9 9.5-3L16 3.5Z"></path>
+                  <path d="m25.2 3 .9 3.2 3.2.9-3.2.9-.9 3.2-.9-3.2-3.2-.9 3.2-.9.9-3.2Z"></path>
                 </svg>
               </button>
               {#if item.appreciation_count !== null}
@@ -499,41 +681,47 @@
               {/if}
               {#if feedback[item.id]}
                 <p class:feedback-error={feedback[item.id].kind === 'error'} class="row-feedback" role="status">
-                  {#if feedback[item.id].kind === 'signin'}
-                    <a href={getLoginUrl()}>Sign in to appreciate</a>
-                  {:else}
-                    {feedback[item.id].message}
-                  {/if}
+                  {#if feedback[item.id].kind === 'signin'}<a href={getLoginUrl()}>Sign in to appreciate</a>{:else}{feedback[item.id].message}{/if}
                 </p>
               {/if}
             </div>
 
-            <a class="cover-link" href={`/drop/${item.artist_slug}/${item.slug}`} on:click={() => { if (data.query) trackAnalytics('search_result_opened', item.id); trackAnalytics('release_explored', item.id); }} aria-label={`Explore ${item.title} by ${item.artist_name}`}>
+            <button
+              type="button"
+              class="preview-control"
+              class:holding={activeHoldItemId === item.id}
+              aria-label={activePreviewId === item.id ? `Stop the preview of ${item.title} and restore details` : `Preview ${item.title}; hold for two seconds to open the release`}
+              title={activePreviewId === item.id && previewCountdown !== null
+                ? `Restore details · preview loops in ${previewCountdown} seconds`
+                : item.preview_available ? 'Tap to preview · Hold for two seconds to open' : 'Preview unavailable · Hold for two seconds to open'}
+              aria-describedby={`explore-help-${item.id}`}
+              style={`--preview-progress: ${activePreviewId === item.id && previewCountdown !== null ? ((9 - previewCountdown) / 9) * 100 : 0}%; --hold-progress: ${activeHoldItemId === item.id ? holdProgress * 100 : 0}%;`}
+              on:pointerdown={(event) => beginExploreHold(event, item)}
+              on:click={() => handleExploreClick(item)}
+            >
+              <span class="preview-control-label">
+                {#if activeHoldItemId === item.id && holdSeconds > 0}{holdSeconds}{:else if activePreviewId === item.id}{previewCountdown ?? '…'}{:else}Explore{/if}
+              </span>
+            </button>
+            <span id={`explore-help-${item.id}`} class="sr-only">
+              {#if activePreviewId === item.id}Tap again to restore release details.{:else if item.preview_available}Tap Explore to preview for nine seconds. Press and hold for two seconds to open the full release.{:else}An experience preview is unavailable. Press and hold for two seconds to open the full release.{/if}
+            </span>
+
+            <a class="cover-link" href={`/drop/${item.artist_slug}/${item.slug}`} on:click={() => { if (data.query) trackAnalytics('search_result_opened', item.id); trackAnalytics('release_explored', item.id); }} aria-label={`Open ${item.title} by ${item.artist_name}`}>
               {#if item.cover_url && !artworkFailed[item.id]}
                 <img
                   src={item.cover_url}
-                  alt={`${item.title} artwork`}
-                  width="154"
-                  height="154"
+                  alt={`${item.title} cover art`}
+                  width="300"
+                  height="300"
                   loading="lazy"
                   decoding="async"
+                  on:load={() => sampleCoverAccent(item)}
                   on:error={() => { artworkFailed = { ...artworkFailed, [item.id]: true }; }}
                 />
               {:else}
                 <span class="art-placeholder" aria-hidden="true">NOIZES</span>
               {/if}
-            </a>
-
-            <div class="release-copy">
-              <h2><a href={`/drop/${item.artist_slug}/${item.slug}`} on:click={() => { if (data.query) trackAnalytics('search_result_opened', item.id); trackAnalytics('release_explored', item.id); }}>{item.title}</a></h2>
-              <p class="artist-name">{item.artist_name}</p>
-              <p class="description">{item.short_description}</p>
-              <p class="edition-summary">{item.edition_summary}</p>
-            </div>
-
-            <a class="explore-link" href={`/drop/${item.artist_slug}/${item.slug}`} on:click={() => { if (data.query) trackAnalytics('search_result_opened', item.id); trackAnalytics('release_explored', item.id); }}>
-              <span>Explore</span>
-              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"></path></svg>
             </a>
           </article>
         {/each}
@@ -752,22 +940,61 @@
 
   .clear-search:hover { border-color: var(--border-hover); color: white; }
 
-  .release-list { border-top: 1px solid rgba(92, 113, 142, 0.27); }
+  .release-list { display: grid; gap: 15px; }
 
   .release-row {
     position: relative;
+    isolation: isolate;
     display: grid;
-    grid-template-columns: clamp(112px, 10vw, 154px) minmax(0, 1fr) 76px 132px;
+    grid-template-columns: minmax(0, 1fr) clamp(146px, 17vw, 220px) clamp(210px, 24vw, 310px);
     align-items: center;
-    gap: clamp(18px, 2.3vw, 32px);
-    min-height: clamp(152px, 10vw, 166px);
-    padding: 8px 0;
-    border-bottom: 1px solid rgba(92, 113, 142, 0.25);
+    gap: clamp(16px, 2.4vw, 34px);
+    min-height: clamp(298px, 27vw, 370px);
+    overflow: hidden;
+    padding: clamp(20px, 3vw, 40px);
+    border: 1px solid rgba(92, 113, 142, 0.24);
+    border-radius: 4px;
+    background: #080a08;
+    color: #f6f7fb;
+    --ring-color: var(--card-accent, #8a5cff);
+  }
+
+  .object-backdrop,
+  .object-shade,
+  .experience-preview-frame {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .object-backdrop {
+    z-index: -2;
+    object-fit: cover;
+    opacity: 0.46;
+    filter: blur(24px) saturate(1.25);
+    transform: scale(1.13);
+  }
+
+  .object-shade {
+    z-index: -1;
+    background:
+      linear-gradient(90deg, rgba(3, 5, 4, 0.52) 0%, rgba(3, 5, 4, 0.7) 44%, rgba(3, 5, 4, 0.18) 100%),
+      linear-gradient(0deg, rgba(0, 0, 0, 0.4), transparent 42%);
+    pointer-events: none;
+  }
+
+  .experience-preview-frame {
+    z-index: 2;
+    border: 0;
+    background: #030303;
   }
 
   .appreciation-column {
-    grid-column: 3;
-    grid-row: 1;
+    position: absolute;
+    z-index: 4;
+    top: 18px;
+    right: calc(clamp(210px, 24vw, 310px) + 27px);
     display: flex;
     min-width: 0;
     flex-direction: column;
@@ -775,6 +1002,7 @@
     justify-content: center;
     gap: 3px;
     text-align: center;
+    transition: opacity 180ms ease, visibility 180ms ease;
   }
 
   .appreciation-button {
@@ -880,15 +1108,19 @@
   }
 
   .cover-link {
-    grid-column: 1;
+    position: relative;
+    z-index: 5;
+    grid-column: 3;
     grid-row: 1;
     display: block;
     width: 100%;
     aspect-ratio: 1;
+    align-self: center;
     overflow: hidden;
-    border: 1px solid rgba(126, 144, 170, 0.25);
-    border-radius: 6px;
-    background: #090d16;
+    border: 1px solid rgba(230, 233, 236, 0.22);
+    border-radius: 4px;
+    background: #090a08;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.32);
   }
 
   .cover-link img {
@@ -899,7 +1131,19 @@
     transition: transform 260ms ease;
   }
 
-  .cover-link:hover img { transform: scale(1.035); }
+  .cover-link:hover img { transform: scale(1.025); }
+
+  .release-overlay {
+    position: relative;
+    z-index: 3;
+    transition: opacity 180ms ease, visibility 180ms ease;
+  }
+
+  .preview-active .release-overlay {
+    opacity: 0;
+    pointer-events: none;
+    visibility: hidden;
+  }
 
   .art-placeholder, .market-art-placeholder {
     display: grid;
@@ -914,19 +1158,26 @@
   }
 
   .release-copy {
-    grid-column: 2;
+    display: flex;
+    grid-column: 1;
     grid-row: 1;
     min-width: 0;
-    align-self: center;
+    height: 100%;
+    flex-direction: column;
+    align-self: stretch;
+    justify-content: flex-start;
+    padding: 4px 0;
   }
 
   .release-copy h2 {
     margin: 0;
-    color: #f7f8fb;
-    font-size: clamp(1.35rem, 1.9vw, 1.82rem);
-    font-weight: 800;
-    line-height: 1.05;
-    letter-spacing: -0.035em;
+    max-width: 18ch;
+    color: #fff;
+    font-size: clamp(2rem, 3.15vw, 3.55rem);
+    font-weight: 820;
+    line-height: 0.98;
+    letter-spacing: -0.05em;
+    text-shadow: 0 2px 24px rgba(0, 0, 0, 0.58);
   }
 
   .release-copy h2 a {
@@ -939,58 +1190,140 @@
   }
 
   .artist-name {
-    margin: 6px 0 0;
-    color: #c3dcf5;
-    font-size: 1rem;
+    width: fit-content;
+    margin: 9px 0 0;
+    padding: 2px 7px;
+    background: rgba(0, 0, 0, 0.38);
+    color: rgba(243, 243, 236, 0.72);
+    font-size: clamp(0.9rem, 1.2vw, 1.06rem);
     line-height: 1.2;
   }
 
   .description {
-    max-width: 760px;
-    margin: 4px 0 0;
+    max-width: min(760px, 100%);
+    margin: auto 0 6px;
+    padding-top: 38px;
     overflow: hidden;
-    color: #bed0ec;
-    font-size: 0.95rem;
-    line-height: 1.25;
+    color: rgba(232, 230, 222, 0.76);
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: clamp(1.15rem, 2vw, 1.8rem);
+    line-height: 1.2;
     text-overflow: ellipsis;
-    white-space: nowrap;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
   }
 
   .edition-summary {
     display: inline-flex;
     align-items: center;
-    min-height: 34px;
-    margin: 8px 0 0;
-    padding: 0 17px;
-    border: 1px solid rgba(69, 90, 125, 0.24);
-    border-radius: 11px;
-    background: rgba(14, 21, 34, 0.82);
-    color: #e2eafa;
-    font-size: 0.76rem;
+    width: fit-content;
+    max-width: 100%;
+    min-height: 27px;
+    margin: 12px 0 0;
+    padding: 0 9px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 2px;
+    background: rgba(0, 0, 0, 0.45);
+    color: rgba(243, 243, 236, 0.72);
+    font-size: 0.67rem;
     line-height: 1.1;
   }
 
-  .explore-link {
-    grid-column: 4;
+  .genre-list {
+    z-index: 4;
+    grid-column: 2;
     grid-row: 1;
-    display: inline-flex;
-    align-items: center;
+    display: flex;
+    align-self: start;
+    justify-self: center;
+    gap: 5px;
+    max-width: 100%;
+    margin-top: 3px;
+    flex-wrap: wrap;
     justify-content: center;
-    gap: 10px;
-    min-height: 42px;
-    padding: 0 17px;
-    border: 1px solid transparent;
-    border-radius: 9px;
-    background: #4c0cf5;
-    color: #fff;
-    font-size: 0.9rem;
-    font-weight: 600;
-    text-align: center;
-    text-decoration: none;
-    transition: background 150ms ease, transform 150ms ease;
   }
 
-  .explore-link svg,
+  .genre-list span {
+    padding: 5px 7px;
+    background: rgba(0, 0, 0, 0.42);
+    color: rgba(243, 243, 236, 0.68);
+    font-size: 0.72rem;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .preview-control {
+    position: relative;
+    z-index: 6;
+    grid-column: 2;
+    grid-row: 1;
+    display: grid;
+    width: clamp(108px, 10vw, 142px);
+    aspect-ratio: 1;
+    place-items: center;
+    justify-self: center;
+    border: 0;
+    border-radius: 50%;
+    padding: 7px;
+    background: conic-gradient(var(--ring-color) var(--preview-progress, 0%), rgba(244, 242, 235, 0.92) 0);
+    color: #fff;
+    cursor: pointer;
+    touch-action: none;
+    user-select: none;
+    transition: transform 160ms ease, filter 160ms ease;
+  }
+
+  .preview-control::before {
+    position: absolute;
+    inset: 7px;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    border-radius: 50%;
+    background: #4c0cf5;
+    content: '';
+    transition: background 160ms ease;
+  }
+
+  .preview-control::after {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    border-radius: inherit;
+    background: conic-gradient(var(--card-accent) var(--hold-progress, 0%), transparent 0);
+    content: '';
+    opacity: 0.9;
+    pointer-events: none;
+  }
+
+  .preview-control-label {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    font-size: clamp(0.85rem, 1.25vw, 1rem);
+    font-weight: 550;
+    letter-spacing: 0.01em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .preview-control:hover { transform: scale(1.045); filter: brightness(1.1); }
+  .preview-control:active, .preview-control.holding { transform: scale(0.97); }
+  .preview-control.holding::before { background: color-mix(in srgb, var(--card-accent) 72%, #4c0cf5); }
+  .preview-control:focus-visible { outline: 2px solid #fff; outline-offset: 5px; }
+
+  .preview-active .preview-control::before {
+    background: rgba(9, 8, 15, 0.72);
+    backdrop-filter: blur(9px);
+  }
+
+  .preview-active .preview-control-label {
+    font-size: clamp(1.2rem, 2vw, 1.75rem);
+    font-weight: 700;
+  }
+
   .market-listing a svg {
     width: 20px;
     height: 20px;
@@ -1000,11 +1333,6 @@
     stroke-width: 1.8;
     stroke-linecap: round;
     stroke-linejoin: round;
-  }
-
-  .explore-link:hover {
-    background: #672cff;
-    transform: translateY(-1px);
   }
 
   .stale-note {
@@ -1460,14 +1788,19 @@
 
   .skeleton-row {
     pointer-events: none;
+    grid-template-columns: minmax(0, 1fr) clamp(146px, 17vw, 220px) clamp(210px, 24vw, 310px);
+    align-items: center;
+    min-height: clamp(298px, 27vw, 370px);
+    padding: 22px clamp(20px, 3vw, 40px);
   }
 
   .skeleton-vote,
   .skeleton-copy {
     display: grid;
-    justify-items: center;
     gap: 8px;
   }
+
+  .skeleton-vote { position: absolute; z-index: 1; top: 16px; left: 18px; justify-items: center; }
 
   .skeleton-vote i,
   .skeleton-art,
@@ -1492,13 +1825,20 @@
   }
 
   .skeleton-art {
+    grid-column: 3;
+    grid-row: 1;
     width: 100%;
     aspect-ratio: 1;
+    align-self: center;
+    justify-self: end;
   }
 
   .skeleton-copy {
+    grid-column: 1;
+    grid-row: 1;
     justify-items: start;
     width: 100%;
+    align-content: start;
   }
 
   .skeleton-copy i:nth-child(1) {
@@ -1523,8 +1863,12 @@
   }
 
   .skeleton-action {
-    width: 100%;
-    height: 38px;
+    grid-column: 2;
+    grid-row: 1;
+    width: clamp(108px, 10vw, 142px);
+    aspect-ratio: 1;
+    justify-self: center;
+    border-radius: 50%;
   }
 
   .sr-only {
@@ -1561,9 +1905,12 @@
 
   @media (max-width: 900px) {
     .exchange-heading { grid-template-columns: minmax(230px, .7fr) minmax(280px, 1fr) auto; gap: 22px; }
-    .release-row { grid-template-columns: clamp(100px, 13vw, 126px) minmax(0, 1fr) 54px 110px; gap: 17px; }
+    .release-row { grid-template-columns: minmax(0, 1fr) clamp(126px, 17vw, 170px) clamp(190px, 25vw, 240px); gap: 15px; min-height: 300px; }
     .description { max-width: 500px; }
-    .explore-link { gap: 6px; padding: 0 12px; }
+    .preview-control { width: clamp(98px, 12vw, 120px); }
+    .appreciation-column { right: calc(clamp(190px, 25vw, 240px) + 20px); }
+    .skeleton-row { grid-template-columns: minmax(0, 1fr) clamp(126px, 17vw, 170px) clamp(190px, 25vw, 240px); min-height: 300px; }
+    .skeleton-action { width: clamp(98px, 12vw, 120px); }
   }
 
   @media (max-width: 700px) {
@@ -1575,20 +1922,27 @@
     .search { height: 52px; }
     .search input { font-size: 0.87rem; }
     .release-list { padding-bottom: 68px; }
-    .release-row { grid-template-columns: 74px minmax(0, 1fr) 43px 36px; gap: 10px; min-height: 112px; padding: 9px 0; }
-    .appreciation-column { gap: 2px; }
+    .release-row { grid-template-columns: minmax(0, 1fr) minmax(108px, 38vw); gap: 8px; min-height: 270px; padding: 17px; }
+    .appreciation-column { top: auto; right: auto; bottom: 14px; left: 16px; gap: 1px; }
     .appreciation-button { width: 41px; height: 39px; border-radius: 8px; }
     .appreciation-button svg { width: 21px; height: 21px; }
     .appreciation-count { margin-top: 3px; font-size: 1.1rem; }
     .appreciation-label { font-size: 0.59rem; }
-    .cover-link { border-radius: 5px; }
-    .release-copy h2 { overflow: hidden; font-size: clamp(1.03rem, 4.2vw, 1.28rem); text-overflow: ellipsis; white-space: nowrap; }
+    .cover-link { grid-column: 2; grid-row: 1; width: 100%; max-width: 190px; border-radius: 4px; }
+    .release-copy { grid-column: 1; grid-row: 1; }
+    .release-copy h2 { overflow: hidden; font-size: clamp(1.4rem, 6.2vw, 2rem); text-overflow: ellipsis; }
     .artist-name { overflow: hidden; margin-top: 4px; font-size: 0.82rem; text-overflow: ellipsis; white-space: nowrap; }
-    .description { display: -webkit-box; margin-top: 4px; overflow: hidden; font-size: 0.75rem; line-height: 1.2; white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 1; }
-    .edition-summary { min-height: 25px; margin-top: 5px; padding: 0 8px; border-radius: 7px; font-size: 0.62rem; }
-    .explore-link { width: 36px; min-height: 42px; padding: 0; border-radius: 8px; }
-    .explore-link span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
-    .explore-link svg { width: 20px; height: 20px; }
+    .description { display: none; }
+    .edition-summary { min-height: 25px; margin-top: 8px; padding: 0 8px; border-radius: 2px; font-size: 0.61rem; }
+    .genre-list { position: absolute; top: 13px; right: 13px; z-index: 6; grid-column: auto; grid-row: auto; max-width: 38%; justify-content: flex-end; margin: 0; }
+    .genre-list span { padding: 4px 5px; font-size: 0.57rem; }
+    .preview-control { position: absolute; top: 50%; left: 50%; grid-column: auto; grid-row: auto; width: 88px; padding: 6px; transform: translate(-50%, -50%); }
+    .preview-control:hover { transform: translate(-50%, -50%) scale(1.04); }
+    .preview-control:active, .preview-control.holding { transform: translate(-50%, -50%) scale(0.97); }
+    .skeleton-row { grid-template-columns: minmax(0, 1fr) minmax(108px, 38vw); min-height: 270px; padding: 17px; }
+    .skeleton-art { grid-column: 2; max-width: 190px; }
+    .skeleton-copy { grid-column: 1; }
+    .skeleton-action { position: absolute; top: 50%; left: 50%; grid-column: auto; grid-row: auto; width: 88px; transform: translate(-50%, -50%); }
     .row-feedback { max-width: 180px; font-size: 0.63rem; transform: translateY(43px); }
     .market-handle { justify-self: start; margin-top: -5px; }
     .market-drawer { width: min(94vw, 460px); }
@@ -1616,11 +1970,11 @@
 
   @media (max-width: 390px) {
     .exchange-page { padding-inline: 11px; }
-    .release-row { grid-template-columns: 66px minmax(0, 1fr) 39px 32px; gap: 8px; }
+    .release-row { grid-template-columns: minmax(0, 1fr) minmax(104px, 38vw); gap: 7px; padding: 14px; }
     .appreciation-button { width: 38px; height: 37px; }
     .appreciation-label { font-size: 0.54rem; }
     .edition-summary { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .explore-link { width: 32px; }
+    .skeleton-row { grid-template-columns: minmax(0, 1fr) minmax(104px, 38vw); padding: 14px; }
   }
 
   @media (prefers-reduced-motion: reduce) {

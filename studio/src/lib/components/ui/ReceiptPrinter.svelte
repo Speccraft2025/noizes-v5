@@ -1,265 +1,103 @@
 <script>
-  import { onMount } from 'svelte';
-
   export let title = '';
   export let artist = '';
   export let edition = '';
   export let price = '';
-  export let date = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
-  export let transactionId = '';
-  export let items = [];
+  export let date = '';
+  export let receiptId = '';
+  export let paymentMethod = 'Paystack';
+  export let format = 'Digital package · .nz';
 
-  let visible = false;
-  let printed = false;
+  $: dateLabel = formatDate(date);
 
-  onMount(() => {
-    const timer = setTimeout(() => { visible = true; }, 200);
-    const print = setTimeout(() => { printed = true; }, 1200);
-    return () => { clearTimeout(timer); clearTimeout(print); };
-  });
+  function formatDate(value) {
+    if (!value) return 'Date not available';
+    const parsed = new Date(value);
+    if (Number.isNaN(parsed.valueOf())) return 'Date not available';
+    return parsed.toLocaleDateString('en-GB', {
+      day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Africa/Nairobi',
+    });
+  }
 </script>
 
-<div class="receipt-wrapper" class:visible>
-  <div class="receipt-paper" class:printed>
-    <div class="receipt-tear" aria-hidden="true"></div>
-
-    <div class="receipt-content">
-      <div class="receipt-header">
-        <p class="receipt-logo">NOIZES</p>
-        <p class="receipt-sub">Authentic Music Exchange</p>
-      </div>
-
-      <div class="receipt-divider"></div>
-
-      <div class="receipt-body">
-        <div class="receipt-row">
-          <span class="receipt-label">ITEM</span>
-          <span class="receipt-value">{title}</span>
-        </div>
-        {#if artist}
-          <div class="receipt-row">
-            <span class="receipt-label">ARTIST</span>
-            <span class="receipt-value">{artist}</span>
-          </div>
-        {/if}
-        {#if edition}
-          <div class="receipt-row">
-            <span class="receipt-label">EDITION</span>
-            <span class="receipt-value">{edition}</span>
-          </div>
-        {/if}
-        {#each items as item}
-          <div class="receipt-row">
-            <span class="receipt-label">{item.label}</span>
-            <span class="receipt-value">{item.value}</span>
-          </div>
-        {/each}
-      </div>
-
-      <div class="receipt-divider dashed"></div>
-
-      {#if price}
-        <div class="receipt-total">
-          <span>TOTAL</span>
-          <span class="receipt-price">{price}</span>
-        </div>
-      {/if}
-
-      <div class="receipt-divider"></div>
-
-      <div class="receipt-footer">
-        <p class="receipt-date">{date}</p>
-        {#if transactionId}
-          <p class="receipt-txn">TXN: {transactionId}</p>
-        {/if}
-        <div class="receipt-barcode" aria-hidden="true">
-          {#each Array(32) as _, i}
-            <span class="bar" style="width:{[1,2,3][i%3]}px;"></span>
-          {/each}
-        </div>
-        <p class="receipt-thanks">Thank you for your support</p>
-      </div>
+<article class="receipt-paper" aria-label="Purchase receipt for {title}">
+  <header class="receipt-header">
+    <p class="receipt-logo">NOIZES</p>
+    <div class="receipt-heading-row">
+      <h2>Purchase receipt</h2>
+      <span class="paid-stamp">Paid</span>
     </div>
+  </header>
 
-    <div class="receipt-tear bottom" aria-hidden="true"></div>
-  </div>
-</div>
+  <section class="receipt-release" aria-label="Purchased release">
+    <h3>{title}</h3>
+    {#if artist}<p class="receipt-artist">{artist}</p>{/if}
+    <p class="receipt-edition">{edition}</p>
+    <p class="receipt-format">{format}</p>
+  </section>
+
+  <dl class="receipt-details">
+    <div class="receipt-row">
+      <dt>Receipt ID</dt>
+      <dd>{receiptId || '—'}</dd>
+    </div>
+    <div class="receipt-row">
+      <dt>Purchase date</dt>
+      <dd>{dateLabel}</dd>
+    </div>
+    <div class="receipt-row">
+      <dt>Payment method</dt>
+      <dd>{paymentMethod}</dd>
+    </div>
+    <div class="receipt-row total-row">
+      <dt>Total paid</dt>
+      <dd>{price || '—'}</dd>
+    </div>
+  </dl>
+
+  <footer class="receipt-footer">
+    <div class="receipt-barcode" aria-hidden="true">
+      {#each Array(42) as _, i}
+        <span class="bar" style="--bar-width: {[1, 2, 3][(i * 7 + 2) % 3]}px; --bar-height: {[76, 92, 100, 84][(i * 5 + 1) % 4]}%;"></span>
+      {/each}
+    </div>
+    <p class="receipt-thanks">Thank you for your support</p>
+</footer>
+</article>
 
 <style>
-  .receipt-wrapper {
-    display: flex;
-    justify-content: center;
-    opacity: 0;
-    transform: translateY(-20px);
-    transition: opacity 0.4s ease, transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
-  }
-
-  .receipt-wrapper.visible {
-    opacity: 1;
-    transform: translateY(0);
-  }
-
   .receipt-paper {
     position: relative;
     width: 100%;
-    max-width: 320px;
-    background: #fafaf8;
-    color: #1a1a1a;
-    font-family: 'Courier New', 'Courier', monospace;
+    max-width: 490px;
+    margin: 0 auto;
+    padding: 1.8rem clamp(1.1rem, 5vw, 2.65rem) 1.55rem;
+    border: 1px solid #d9d4ce;
+    background: #fbfaf8;
+    color: #1a1918;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     overflow: hidden;
-    max-height: 60px;
-    transition: max-height 1s cubic-bezier(0.16, 1, 0.3, 1);
+    box-shadow: 0 24px 60px rgba(0,0,0,.22);
   }
-
-  .receipt-paper.printed {
-    max-height: 600px;
-  }
-
-  .receipt-content {
-    padding: 24px 20px;
-  }
-
-  .receipt-tear {
-    height: 12px;
-    background: repeating-linear-gradient(
-      90deg,
-      transparent 0,
-      transparent 6px,
-      #fafaf8 6px,
-      #fafaf8 12px
-    );
-    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='12'%3E%3Cpath d='M0 12L12 0L24 12' fill='white'/%3E%3C/svg%3E");
-    mask-size: 24px 12px;
-    mask-repeat: repeat-x;
-    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='12'%3E%3Cpath d='M0 12L12 0L24 12' fill='white'/%3E%3C/svg%3E");
-    -webkit-mask-size: 24px 12px;
-    -webkit-mask-repeat: repeat-x;
-    background: #fafaf8;
-  }
-
-  .receipt-tear.bottom {
-    transform: scaleY(-1);
-  }
-
-  .receipt-header {
-    text-align: center;
-    margin-bottom: 16px;
-  }
-
-  .receipt-logo {
-    font-size: 1.1rem;
-    font-weight: 900;
-    letter-spacing: 0.25em;
-    color: #050505;
-    margin: 0;
-  }
-
-  .receipt-sub {
-    font-size: 0.55rem;
-    letter-spacing: 0.15em;
-    text-transform: uppercase;
-    color: #888;
-    margin: 4px 0 0;
-  }
-
-  .receipt-divider {
-    border: none;
-    border-top: 1px solid #ddd;
-    margin: 12px 0;
-  }
-
-  .receipt-divider.dashed {
-    border-top-style: dashed;
-  }
-
-  .receipt-body {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .receipt-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 8px;
-  }
-
-  .receipt-label {
-    font-size: 0.6rem;
-    letter-spacing: 0.1em;
-    color: #999;
-    text-transform: uppercase;
-    white-space: nowrap;
-  }
-
-  .receipt-value {
-    font-size: 0.7rem;
-    font-weight: 700;
-    color: #1a1a1a;
-    text-align: right;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .receipt-total {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    padding: 8px 0;
-    font-size: 0.7rem;
-    font-weight: 900;
-    letter-spacing: 0.1em;
-    color: #050505;
-  }
-
-  .receipt-price {
-    font-size: 0.9rem;
-  }
-
-  .receipt-footer {
-    text-align: center;
-    padding-top: 4px;
-  }
-
-  .receipt-date {
-    font-size: 0.55rem;
-    color: #999;
-    margin: 0 0 4px;
-  }
-
-  .receipt-txn {
-    font-size: 0.5rem;
-    color: #bbb;
-    letter-spacing: 0.05em;
-    margin: 0 0 12px;
-  }
-
-  .receipt-barcode {
-    display: flex;
-    justify-content: center;
-    align-items: flex-end;
-    gap: 1px;
-    height: 28px;
-    margin: 0 auto 12px;
-    max-width: 140px;
-  }
-
-  .bar {
-    display: inline-block;
-    height: 100%;
-    background: #1a1a1a;
-  }
-
-  .bar:nth-child(3n) { height: 80%; }
-  .bar:nth-child(5n) { height: 60%; }
-
-  .receipt-thanks {
-    font-size: 0.55rem;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: #aaa;
-    margin: 0;
+  .receipt-logo { margin: 0; color: #171615; font-size: .95rem; font-weight: 900; letter-spacing: .52em; text-align: center; }
+  .receipt-heading-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin: 1.2rem 0 1rem; padding-bottom: .7rem; border-bottom: 1px solid #cfcac4; }
+  .receipt-heading-row h2 { margin: 0; color: #27231f; font-size: .7rem; font-weight: 800; letter-spacing: .21em; text-transform: uppercase; }
+  .paid-stamp { color: #743ee0; font-size: .73rem; font-weight: 900; letter-spacing: .22em; text-transform: uppercase; }
+  .receipt-release { padding: .25rem 0 .9rem; }
+  .receipt-release h3 { margin: 0; color: #171615; font: 700 clamp(1.6rem, 5vw, 2.3rem)/1.08 Georgia, 'Times New Roman', serif; overflow-wrap: anywhere; }
+  .receipt-artist { margin: .35rem 0 0; color: #292522; font: 600 1rem Georgia, 'Times New Roman', serif; }
+  .receipt-edition, .receipt-format { margin: .45rem 0 0; color: #393532; font-size: .75rem; }
+  .receipt-details { margin: .3rem 0 0; border-top: 1px solid #cfcac4; }
+  .receipt-row { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: .7rem 0 .62rem; border-bottom: 1px solid #d7d2cc; }
+  .receipt-row dt { color: #6e6963; font-size: .59rem; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
+  .receipt-row dd { margin: 0; color: #282522; font-size: .75rem; font-weight: 700; text-align: right; overflow-wrap: anywhere; }
+  .receipt-row.total-row dt, .receipt-row.total-row dd { color: #171615; font-weight: 900; }
+  .receipt-row.total-row dd { font-size: .9rem; }
+  .receipt-footer { padding-top: 1rem; text-align: center; }
+  .receipt-barcode { display: flex; align-items: flex-end; justify-content: center; gap: 2px; height: 2.3rem; margin: 0 auto .75rem; }
+  .bar { display: block; width: var(--bar-width); height: var(--bar-height); background: #171615; }
+  .receipt-thanks { margin: 0; color: #aaa39a; font-size: .56rem; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; }
+  @media print {
+    .receipt-paper { max-width: 100%; border: 1px solid #bbb; box-shadow: none; break-inside: avoid; }
   }
 </style>

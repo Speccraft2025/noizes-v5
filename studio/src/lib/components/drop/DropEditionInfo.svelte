@@ -46,23 +46,42 @@
   ].filter(([, value]) => value !== null && value !== undefined && value !== '');
 </script>
 
-<section aria-labelledby="drop-record-heading" class="space-y-5">
-  <div>
-    <p class="t-caption mb-1.5">The record</p>
-    <h2 id="drop-record-heading" class="text-2xl font-black text-white tracking-tight">Release information</h2>
-  </div>
+<section aria-labelledby="drop-record-heading">
+  <details class="glass rounded-2xl overflow-hidden">
+    <summary class="record-summary">
+      <span>
+        <span class="t-caption block mb-1.5">The record</span>
+        <span id="drop-record-heading" class="text-2xl font-black text-white tracking-tight">Release information</span>
+      </span>
+      <span class="record-toggle" aria-hidden="true"></span>
+    </summary>
 
-  <dl class="glass rounded-2xl divide-y" style="border-color: var(--border-dim);">
-    {#each rows as [label, value] (label)}
-      <div class="flex items-start gap-4 px-5 py-3" style="border-color: var(--border-dim);">
-        <dt class="text-xs font-semibold uppercase tracking-wider w-44 shrink-0" style="color: var(--ink-muted);">{label}</dt>
-        <dd class="text-sm text-white min-w-0 break-words">{value}</dd>
-      </div>
-    {/each}
-  </dl>
+    <dl class="record-list divide-y" style="border-color: var(--border-dim);">
+      {#each rows as [label, value] (label)}
+        <div class="flex items-start gap-4 px-5 py-3" style="border-color: var(--border-dim);">
+          <dt class="text-xs font-semibold uppercase tracking-wider w-44 shrink-0" style="color: var(--ink-muted);">{label}</dt>
+          <dd class="text-sm text-white min-w-0 break-words">{value}</dd>
+        </div>
+      {/each}
+    </dl>
+  </details>
 </section>
 
 <style>
   /* Tailwind's divide-y needs a border colour that matches the glass edge. */
-  dl > div + div { border-top-width: 1px; }
+  .record-summary { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.25rem 1.5rem; cursor: pointer; list-style: none; }
+  .record-summary::-webkit-details-marker { display: none; }
+  .record-summary:focus-visible { outline: 2px solid var(--spectral-violet); outline-offset: -3px; border-radius: 1rem; }
+  .record-toggle { position: relative; width: 2rem; height: 2rem; flex: 0 0 auto; border: 1px solid var(--border-dim); border-radius: 999px; }
+  .record-toggle::before, .record-toggle::after { content: ''; position: absolute; top: 50%; left: 50%; width: .7rem; height: 1px; background: #fff; transform: translate(-50%, -50%); transition: transform .2s ease; }
+  .record-toggle::after { transform: translate(-50%, -50%) rotate(90deg); }
+  details[open] .record-toggle::after { transform: translate(-50%, -50%) rotate(0); }
+  .record-list { margin: 0 1.5rem 1.5rem; border: 1px solid var(--border-dim); border-radius: .875rem; overflow: hidden; }
+  .record-list > div + div { border-top-width: 1px; }
+  @media (max-width: 480px) {
+    .record-summary { padding: 1rem; }
+    .record-list { margin: 0 .75rem .75rem; }
+    .record-list > div { flex-direction: column; gap: .35rem; padding: .75rem .875rem; }
+    .record-list dt { width: auto; }
+  }
 </style>

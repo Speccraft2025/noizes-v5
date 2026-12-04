@@ -40,14 +40,14 @@ export function dropAvailability({ release, owned = false, isCreator = false } =
   const free = price === 0;
   const limited = release?.edition_size != null;
   const soldOut = isSoldOut(release);
-  const openExperience = { label: 'Open experience', action: 'experience' };
+  const openExperience = { label: 'Preview experience', action: 'experience' };
 
   // Ownership outranks everything else, including sold-out and withdrawn: a
   // collector who already holds a copy must always be able to reach it.
   if (owned) {
     return {
       state: 'owned',
-      primary: { label: 'Open experience', action: 'experience', disabled: false },
+      primary: { label: 'Preview experience', action: 'experience', disabled: false },
       secondary: { label: 'Download .nz package', action: 'download' },
       note: 'You hold a copy of this release.',
     };

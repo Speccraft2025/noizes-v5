@@ -82,11 +82,19 @@
     goto(`/experience/${release.artist_slug}/${release.slug}${suffix}`);
   }
 
+  function scrollToPreview() {
+    document.getElementById('drop-experience-preview')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function scrollToOverview() {
+    document.getElementById('drop-overview')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
   function onAction(event) {
     const action = event.detail;
     if (action === 'acquire') return acquire();
     if (action === 'download') return download();
-    if (action === 'experience') return openExperience();
+    if (action === 'experience') return scrollToPreview();
     if (action === 'offer') return goto('/exchange#secondary-market-heading');
     if (action === 'manage') return goto('/studio');
   }
@@ -214,22 +222,26 @@
       />
     {/if}
 
-    <DropHero
-      release={release}
-      availability={data.availability}
-      trust={data.trust}
-      busy={busy}
-      message={message}
-      on:action={onAction}
-    />
+    <div id="drop-overview">
+      <DropHero
+        release={release}
+        availability={data.availability}
+        trust={data.trust}
+        busy={busy}
+        message={message}
+        on:action={onAction}
+      />
+    </div>
 
     <DropShowcase
+      id="drop-experience-preview"
       {release}
       contents={data.contents}
       sections={data.sections}
       packageSize={data.package?.file_size || release.package_size}
       available={experienceAvailable}
       on:open={(event) => openExperience(event.detail)}
+      on:details={scrollToOverview}
     />
 
     <DropEditionInfo release={release} packageRecord={data.package} />
@@ -237,9 +249,7 @@
     <DropAuthenticity
       authenticity={data.authenticity}
       packageRecord={data.package}
-      release={release}
-      certificateHref={`${base}/certificate`}
-      manifestHref={`${base}/manifest`}
+      certificateHref={`${base}/certificate/view`}
     />
 
     <DropProvenance

@@ -11,36 +11,39 @@
       ? `#${edition_number}`
       : 'Open edition';
 
-  $: receiptItems = [
-    release?.catalogue_number ? { label: 'CAT', value: release.catalogue_number } : null,
-    { label: 'FORMAT', value: 'Digital package' },
-    { label: 'STATUS', value: 'Verified authentic' },
-  ].filter(Boolean);
+  function downloadReceipt() {
+    window.print();
+  }
 </script>
 
-<div class="max-w-xl mx-auto px-6 py-20">
+<div class="receipt-page max-w-2xl mx-auto px-5 py-14 md:py-20">
   {#if state === 'success'}
-    <div class="space-y-8">
-      <div class="text-center">
-        <p class="t-caption mb-2">Acquisition complete</p>
-        <h1 class="text-2xl font-black text-white">{release?.title}</h1>
-      </div>
+    <section class="space-y-7">
+      <header class="receipt-heading">
+        <p class="receipt-wordmark">NOIZES</p>
+        <h1>Purchase complete</h1>
+      </header>
 
       <ReceiptPrinter
         title={release?.title || 'Untitled'}
         artist={release?.artist_name || ''}
         edition={editionLabel}
-        price={release?.price_display || ''}
-        transactionId={data.transaction_ref || ''}
-        items={receiptItems}
+        price={data.total_paid || ''}
+        date={data.purchased_at || ''}
+        receiptId={data.receipt_id || ''}
+        paymentMethod={data.payment_method || 'Paystack'}
       />
 
-      <div class="text-center pt-4">
+      <div class="receipt-actions">
         <TactileButton variant="spectral" size="md" href="/collection">
           View in your collection →
         </TactileButton>
+        <TactileButton variant="ghost" size="md" on:click={downloadReceipt}>
+          Download receipt
+        </TactileButton>
+        <a class="purchase-help" href="mailto:support@noizes.xyz?subject=Help%20with%20a%20Noizes%20purchase">Get purchase help</a>
       </div>
-    </div>
+    </section>
   {:else if state === 'failed'}
     <div class="glass rounded-2xl p-10 text-center">
       <p class="t-caption mb-3">Payment failed</p>
@@ -73,3 +76,18 @@
     </div>
   {/if}
 </div>
+
+<style>
+  .receipt-heading { text-align: center; }
+  .receipt-wordmark { margin: 0 0 .5rem; color: #fff; font-size: .75rem; font-weight: 900; letter-spacing: .55em; }
+  .receipt-heading h1 { margin: 0; color: #fff; font-size: clamp(1.5rem, 4vw, 2rem); font-weight: 850; letter-spacing: -.04em; }
+  .receipt-actions { display: grid; justify-items: center; gap: .8rem; padding-top: .2rem; }
+  .purchase-help { color: #b7a2ff; font-size: .75rem; text-decoration: underline; text-underline-offset: .2rem; }
+  @media print {
+    @page { size: A4 portrait; margin: 15mm; }
+    :global(body) { background: #fff !important; }
+    :global(.site-nav), :global(body > div > footer), .receipt-heading, .receipt-actions { display: none !important; }
+    .receipt-page { max-width: 100%; padding: 0; }
+    .receipt-page section { display: block; }
+  }
+</style>

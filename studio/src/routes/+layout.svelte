@@ -8,11 +8,14 @@
   import { page } from '$app/state';
   export let data;
   $: ({ session, user, profile } = data);
+  $: embeddedExperience = page.url.pathname.startsWith('/experience/') && page.url.searchParams.get('embed') === '1';
 </script>
 
-<SiteNavigation {user} {profile} />
+{#if !embeddedExperience}
+  <SiteNavigation {user} {profile} />
+{/if}
 <RouteSplash />
 <slot />
-{#if !page.url.pathname.startsWith('/studio')}
+{#if !page.url.pathname.startsWith('/studio') && !embeddedExperience}
   <SiteFooter />
 {/if}

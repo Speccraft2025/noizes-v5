@@ -249,7 +249,7 @@ export function describeVerificationStatus({ authenticity, packageRecord } = {})
     ? { state: 'verified', tone: 'good', icon: '◈', label: 'Signature verified' }
     : authenticity?.verification_status === 'failed'
       ? { state: 'failed', tone: 'bad', icon: '▲', label: 'Signature did not verify' }
-      : authenticity?.signature
+      : authenticity?.signature || authenticity?.signed
         ? { state: 'unchecked', tone: 'unknown', icon: '○', label: 'Signed · not yet verified' }
         : { state: 'absent', tone: 'unknown', icon: '○', label: 'Not signed' };
 

@@ -33,6 +33,11 @@ export const VIEWER_FRAME_BOOTSTRAP = `<!doctype html>
       });
       var resourceScript='<scr'+'ipt>window.NZ_RESOURCE_URLS='+JSON.stringify(resourceUrls).replace(/</g,'\\u003c')+';</scr'+'ipt>';
       html=html.indexOf('</head>')>=0?html.replace('</head>',resourceScript+'</head>'):resourceScript+html;
+      if(message.preview){
+        var previewScript='<scr'+'ipt>(function(){var attempts=0,started=false;function announce(){if(started)return;started=true;parent.postMessage({type:"noizes:viewer:started"},"*");}function begin(){if(started)return;var controls=Array.prototype.slice.call(document.querySelectorAll("button,[role=button],a"));var visible=controls.filter(function(el){return el.getClientRects().length>0;});var selectors="[data-noizes-preview-start],[data-preview-start],#begin-journey,#beginJourney,[data-action=start-experience]";var target=document.querySelector(selectors);if(target&&!target.getClientRects().length)target=null;if(!target){target=visible.find(function(el){var label=(el.innerText||el.getAttribute("aria-label")||"").toLowerCase().replace(/\\s+/g," ").trim();var verb=["begin","start","enter","open","explore","continue"].some(function(word){return label.indexOf(word)>=0;});var subject=["journey","experience","release","story","world","flight","scene"].some(function(word){return label.indexOf(word)>=0;});return verb&&subject;});}if(target){target.click();window.setTimeout(announce,180);return;}attempts+=1;if(attempts<36){window.setTimeout(begin,150);return;}announce();}function schedule(){window.setTimeout(begin,250);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",schedule,{once:true});else schedule();})();</scr'+'ipt>';
+        var bodyClose=html.lastIndexOf('</body>');
+        html=bodyClose>=0?html.slice(0,bodyClose)+previewScript+html.slice(bodyClose):html+previewScript;
+      }
       document.open();document.write(html);document.close();
     }catch(error){
       parent.postMessage({type:'noizes:viewer:error',message:error&&error.message||'Experience could not start.'},'*');

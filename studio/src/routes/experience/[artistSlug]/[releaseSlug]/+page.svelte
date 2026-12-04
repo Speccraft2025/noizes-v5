@@ -9,6 +9,9 @@
   let prepared = null;
   let frameSent = false;
   let iframeEl;
+  let previewCycle = 0;
+  let previewVisible = true;
+  let previewTimer;
 
   async function open() {
     status = 'loading';
@@ -32,7 +35,7 @@
     if (!iframeEl?.contentWindow || !prepared || frameSent) return;
     const resources = prepared.resources.map((resource) => ({ ...resource }));
     iframeEl.contentWindow.postMessage(
-      { type: 'noizes:viewer:load', html: prepared.html, resources },
+      { type: 'noizes:viewer:load', html: prepared.html, resources, preview: data.embedded && previewVisible },
       '*',
       resources.map((resource) => resource.bytes),
     );
@@ -42,14 +45,41 @@
   onMount(() => {
     open();
     const onMessage = (event) => {
+      if (data.embedded && event.source === window.parent && event.data?.type === 'noizes:preview:visibility') {
+        const visible = event.data.visible === true;
+        if (visible !== previewVisible) {
+          previewVisible = visible;
+          clearTimeout(previewTimer);
+          frameSent = false;
+          previewCycle += 1;
+        }
+        return;
+      }
       if (!iframeEl || event.source !== iframeEl.contentWindow) return;
+      if (event.data?.type === 'noizes:viewer:started' && data.embedded && previewVisible) {
+        // The package is already prepared in memory. Recreate only its
+        // sandboxed document after nine seconds so looping never re-fetches
+        // the .nz or repeats package verification.
+        window.parent.postMessage({ type: 'noizes:preview:started' }, window.location.origin);
+        clearTimeout(previewTimer);
+        previewTimer = setTimeout(() => {
+          if (!previewVisible) return;
+          frameSent = false;
+          previewCycle += 1;
+        }, 9000);
+        return;
+      }
       if (event.data?.type === 'noizes:viewer:error') {
+        clearTimeout(previewTimer);
         errorMessage = event.data.message || 'The experience could not start.';
         status = 'error';
       }
     };
     window.addEventListener('message', onMessage);
-    return () => window.removeEventListener('message', onMessage);
+    return () => {
+      clearTimeout(previewTimer);
+      window.removeEventListener('message', onMessage);
+    };
   });
 </script>
 
@@ -76,15 +106,17 @@
     <!-- Opaque sandbox: creator-authored experience code never inherits the
          signed-in Noizes origin, and cannot reach cookies, storage or the
          session. Same boundary the offline viewer uses. -->
-    <iframe
-      bind:this={iframeEl}
-      title="{data.release.title} experience"
-      srcdoc={VIEWER_FRAME_BOOTSTRAP}
-      on:load={loadFrame}
-      class="absolute inset-0 w-full h-full border-0"
-      allow="autoplay"
-      sandbox="allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads"
-    ></iframe>
+    {#key previewCycle}
+      <iframe
+        bind:this={iframeEl}
+        title="{data.release.title} experience"
+        srcdoc={VIEWER_FRAME_BOOTSTRAP}
+        on:load={loadFrame}
+        class="absolute inset-0 w-full h-full border-0"
+        allow="autoplay"
+        sandbox="allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads"
+      ></iframe>
+    {/key}
   {:else}
     <div class="absolute inset-0 flex items-center justify-center px-6">
       <div class="max-w-md w-full text-center space-y-4">

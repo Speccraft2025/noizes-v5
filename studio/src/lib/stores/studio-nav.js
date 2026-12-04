@@ -7,8 +7,8 @@ export const STEPS = [
     label: 'Identity',
     sections: [
       { id: 'release-artists', label: 'Release & artists', heading: 'Give your release an identity.', subtext: 'Start with the music and the people behind it.' },
-      { id: 'label-genres-location', label: 'Label, genres & location', heading: 'Place your release in context.', subtext: 'Help listeners find music like yours.' },
-      { id: 'dates-context', label: 'Dates & release context', heading: 'When does this release arrive?', subtext: 'Set the timeline and any additional context.' },
+      { id: 'label-genres-location', label: 'Label, genres & location', heading: 'Place your release in context.', subtext: 'Genres and location are optional. Add one or two genres to help listeners find your release.' },
+      { id: 'dates-context', label: 'Dates & release context', heading: 'When does this release arrive?', subtext: 'The release date and additional context are optional.' },
     ],
   },
   {
@@ -16,8 +16,8 @@ export const STEPS = [
     number: 2,
     label: 'Assets',
     sections: [
-      { id: 'audio', label: 'Audio', heading: 'Add your audio masters.', subtext: 'Upload the primary master for each track, plus any alternates.' },
-      { id: 'artwork', label: 'Artwork', heading: 'Set the visual identity.', subtext: 'Cover art and supplementary visuals for the release.' },
+      { id: 'audio', label: 'Audio', heading: 'Add your audio masters.', subtext: 'Every track needs a primary master. Alternate versions and a continuous release master are optional.' },
+      { id: 'artwork', label: 'Artwork', heading: 'Set the visual identity.', subtext: 'The main cover is required. Track artwork and supplementary files are optional.' },
       { id: 'asset-review', label: 'Asset review', heading: 'Review your uploads.', subtext: 'Check that every track has its audio and nothing is missing.' },
     ],
   },
@@ -26,8 +26,8 @@ export const STEPS = [
     number: 3,
     label: 'Lyrics',
     sections: [
-      { id: 'select-track', label: 'Select track', heading: 'Choose a track to add lyrics.', subtext: 'Each track can carry its own lyrics and synchronisation.' },
-      { id: 'edit-lyrics', label: 'Edit lyrics', heading: 'Write or import the words.', subtext: 'Paste plain text or import a timed lyrics file.' },
+      { id: 'select-track', label: 'Select track', heading: 'Choose a track to add lyrics.', subtext: 'Lyrics are optional. Choose a track only if you want to include its words.' },
+      { id: 'edit-lyrics', label: 'Edit lyrics', heading: 'Write or import the words.', subtext: 'Lyrics and synchronization are optional; leave the text empty to continue without lyrics.' },
       { id: 'review-sync', label: 'Review', heading: 'Review lyrics and timing.', subtext: 'Check synchronisation status across all tracks.' },
     ],
   },
@@ -36,8 +36,8 @@ export const STEPS = [
     number: 4,
     label: 'Extras',
     sections: [
-      { id: 'supplementary', label: 'Supplementary', heading: 'Add what lives around the music.', subtext: 'Liner notes, artist statements and PDF booklets.' },
-      { id: 'links-games', label: 'Links & games', heading: 'Online links and interactive moments.', subtext: 'Optional pathways and playable add-ons for the experience.' },
+      { id: 'supplementary', label: 'Supplementary', heading: 'Add what lives around the music.', subtext: 'Artist statements, PDF notes and other extras are optional.' },
+      { id: 'links-games', label: 'Links & games', heading: 'Online links and interactive moments.', subtext: 'Links and interactive add-ons are optional.' },
       { id: 'review-extras', label: 'Review extras', heading: 'Review included extras.', subtext: 'Everything here becomes part of the offline package.' },
     ],
   },
@@ -47,7 +47,7 @@ export const STEPS = [
     label: 'Experience',
     sections: [
       { id: 'select-experience', label: 'Select experience', heading: 'Choose how listeners experience this release.', subtext: 'Select and configure the immersive presentation.' },
-      { id: 'customize', label: 'Customize', heading: 'Shape the experience.', subtext: 'Adjust the presentation settings for this release.' },
+      { id: 'customize', label: 'Customize', heading: 'Shape the experience.', subtext: 'The defaults are ready to use. Every customization is optional.' },
       { id: 'preview', label: 'Preview', heading: 'Preview your experience.', subtext: 'See the finished presentation as a listener would.' },
     ],
   },
@@ -66,7 +66,7 @@ export const STEPS = [
     number: 7,
     label: 'Rights & export',
     sections: [
-      { id: 'rights-credits', label: 'Rights & credits', heading: 'Declare rights and credits.', subtext: 'Record ownership, licensing and every contributor.' },
+      { id: 'rights-credits', label: 'Rights & credits', heading: 'Declare rights and credits.', subtext: 'Copyright, license, producer details and additional credits can be added when they apply.' },
       { id: 'validation', label: 'Validation', heading: 'Package review.', subtext: 'Check every requirement before compiling.' },
       { id: 'compile-publish', label: 'Compile & publish', heading: 'Compile and publish.', subtext: 'Build the .nz package and optionally list on Exchange.' },
     ],

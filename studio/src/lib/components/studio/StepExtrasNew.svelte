@@ -59,13 +59,13 @@
     <div class="pdf-section">
       <div class="pdf-header">
         <div>
-          <p class="pdf-title">Note wall</p>
+          <p class="pdf-title">Note wall <span class="section-optional">Optional</span></p>
           <p class="pdf-hint">PDF liner notes become tactile objects pinned inside the experience.</p>
         </div>
       </div>
       <label class="pdf-drop">
         <span class="pdf-drop-icon">▤</span>
-        <span class="pdf-drop-text">Add PDF notes</span>
+        <span class="pdf-drop-text">Add optional PDF notes</span>
         <input type="file" class="sr-only" accept="application/pdf,.pdf" multiple on:change={addPdfs} />
       </label>
       {#each $extras.pdfs as pdf (pdf.id)}
@@ -94,7 +94,7 @@
     on:back={handleBack}
   >
     <div class="links-header">
-      <p class="links-note">Collectors are warned before leaving the offline object.</p>
+      <p class="links-note">Optional links. Collectors are warned before leaving the offline object.</p>
       <button type="button" class="links-add" on:click={addLink}>+ Add link</button>
     </div>
 
@@ -152,6 +152,7 @@
   .pdf-section { display: flex; flex-direction: column; gap: 10px; }
   .pdf-header { display: flex; align-items: flex-start; justify-content: space-between; }
   .pdf-title { font-size: 0.82rem; font-weight: 700; color: var(--ink-secondary); margin: 0; }
+  .section-optional { margin-left: 6px; color: #d9ccff; font-size: .67rem; font-weight: 650; }
   .pdf-hint { font-size: 0.72rem; color: var(--ink-muted); margin: 4px 0 0; }
 
   .pdf-drop {

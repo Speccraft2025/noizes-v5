@@ -1,7 +1,9 @@
 <script>
   import FocusedSection from './FocusedSection.svelte';
   import StudioField from './StudioField.svelte';
-  import GenreChips from './GenreChips.svelte';
+  import GenrePicker from './GenrePicker.svelte';
+  import LocationAutocomplete from './LocationAutocomplete.svelte';
+  import ReleaseDatePicker from './ReleaseDatePicker.svelte';
   import { identity } from '#lib/stores/package.js';
   import { RELEASE_TYPES, RELEASE_TYPE_LABELS } from '#lib/domain/release.js';
   import { currentSection, currentSectionIndex, STEPS, markSectionState, nextSection, prevSection } from '#lib/stores/studio-nav.js';
@@ -116,21 +118,12 @@
       />
     </StudioField>
 
-    <StudioField label="Genres" hint="Type or tap to toggle">
-      <input
-        type="text"
-        bind:value={$identity.genre}
-        placeholder="Afro-Soul, Jazz"
-      />
-      <GenreChips suggestions={GENRE_SUGGESTIONS} bind:value={$identity.genre} />
+    <StudioField label="Genres" optional>
+      <GenrePicker suggestions={GENRE_SUGGESTIONS} bind:value={$identity.genre} />
     </StudioField>
 
     <StudioField label="Location" optional>
-      <input
-        type="text"
-        bind:value={$identity.location}
-        placeholder="Nairobi, KE"
-      />
+      <LocationAutocomplete bind:value={$identity.location} />
     </StudioField>
 
     <StudioField label="Catalogue number" optional>
@@ -169,10 +162,7 @@
       </StudioField>
 
       <StudioField label="Release date" optional>
-        <input
-          type="date"
-          bind:value={$identity.release_date}
-        />
+        <ReleaseDatePicker bind:value={$identity.release_date} />
       </StudioField>
     </div>
 
@@ -185,7 +175,7 @@
           <input type="text" bind:value={$identity.venue} placeholder="Venue and city" />
         </StudioField>
         <StudioField label="Recording date" optional>
-          <input type="date" bind:value={$identity.recording_date} />
+          <ReleaseDatePicker bind:value={$identity.recording_date} />
         </StudioField>
       </div>
     {/if}

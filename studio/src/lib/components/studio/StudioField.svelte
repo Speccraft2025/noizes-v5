@@ -1,19 +1,31 @@
 <script>
+  import { onMount } from 'svelte';
+
   export let label = '';
   export let hint = '';
   export let error = '';
   export let optional = false;
   export let inline = false;
+
+  let controlEl;
+  let fieldId;
+
+  onMount(() => {
+    const control = controlEl?.querySelector('input:not([type="hidden"]), select, textarea, button[data-studio-control]');
+    if (!control) return;
+    fieldId = control.id || `studio-field-${Math.random().toString(36).slice(2)}`;
+    control.id = fieldId;
+  });
 </script>
 
 <div class="field" class:field-inline={inline} class:field-error={!!error}>
   {#if label}
-    <label class="field-label">
+    <label class="field-label" for={fieldId || undefined}>
       {label}
       {#if optional}<span class="field-optional">Optional</span>{/if}
     </label>
   {/if}
-  <div class="field-control">
+  <div class="field-control" bind:this={controlEl}>
     <slot />
   </div>
   {#if error}
@@ -56,10 +68,16 @@
   }
 
   .field-optional {
-    font-size: 0.7rem;
-    font-weight: 500;
-    color: var(--ink-muted);
-    letter-spacing: 0.02em;
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 7px;
+    border: 1px solid rgba(123, 92, 240, 0.24);
+    border-radius: 999px;
+    color: #d9ccff;
+    background: rgba(123, 92, 240, 0.1);
+    font-size: 0.66rem;
+    font-weight: 650;
+    letter-spacing: 0.015em;
   }
 
   .field-control {

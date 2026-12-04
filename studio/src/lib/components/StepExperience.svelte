@@ -431,7 +431,7 @@
           <div class="rounded-xl p-4" style="background: rgba(123,92,240,0.06); border: 1px solid rgba(123,92,240,0.25);">
             <div class="flex items-center justify-between mb-2">
               <span class="text-xs font-bold text-white">{progress.label}</span>
-              <span class="text-xs font-mono" style="color: var(--ink-muted);">{progress.percent}% · {(elapsedMs / 1000).toFixed(1)}s</span>
+              <span class="text-xs font-mono" style="color: #e4dcff; font-weight: 650;">{progress.percent}% · {(elapsedMs / 1000).toFixed(1)}s</span>
             </div>
             <div class="h-1.5 rounded-full overflow-hidden mb-3" style="background: rgba(255,255,255,0.08);">
               <div class="h-full rounded-full transition-all duration-200" style="width: {progress.percent}%; background: #7B5CF0;"></div>
@@ -476,32 +476,32 @@
 
           <div class="grid gap-4 sm:grid-cols-2 mt-4">
             <label class="block">
-              <span class="text-xs font-bold text-white">Height <span class="font-mono font-normal" style="color:var(--ink-muted);">{art.heightScale.toFixed(2)}×</span><HelpTip field="terrain_height" /></span>
+              <span class="text-xs font-bold text-white">Height <span class="parameter-value">{art.heightScale.toFixed(2)}×</span><HelpTip field="terrain_height" /></span>
               <input type="range" min="0.4" max="2.2" step="0.05" class="w-full mt-1"
                 value={art.heightScale} on:input={(e) => setArt({ heightScale: Number(e.currentTarget.value) })}>
             </label>
             <label class="block">
-              <span class="text-xs font-bold text-white">Ridge emphasis <span class="font-mono font-normal" style="color:var(--ink-muted);">{art.ridgeEmphasis.toFixed(2)}×</span><HelpTip field="terrain_ridge" /></span>
+              <span class="text-xs font-bold text-white">Ridge emphasis <span class="parameter-value">{art.ridgeEmphasis.toFixed(2)}×</span><HelpTip field="terrain_ridge" /></span>
               <input type="range" min="0" max="2.5" step="0.05" class="w-full mt-1"
                 value={art.ridgeEmphasis} on:input={(e) => setArt({ ridgeEmphasis: Number(e.currentTarget.value) })}>
             </label>
             <label class="block">
-              <span class="text-xs font-bold text-white">Sun elevation <span class="font-mono font-normal" style="color:var(--ink-muted);">{art.sunElevation.toFixed(0)}°</span><HelpTip field="terrain_sun_elevation" /></span>
+              <span class="text-xs font-bold text-white">Sun elevation <span class="parameter-value">{art.sunElevation.toFixed(0)}°</span><HelpTip field="terrain_sun_elevation" /></span>
               <input type="range" min="8" max="88" step="1" class="w-full mt-1"
                 value={art.sunElevation} on:input={(e) => setArt({ sunElevation: Number(e.currentTarget.value) })}>
             </label>
             <label class="block">
-              <span class="text-xs font-bold text-white">Sun azimuth <span class="font-mono font-normal" style="color:var(--ink-muted);">{art.sunAzimuth.toFixed(0)}°</span><HelpTip field="terrain_sun_azimuth" /></span>
+              <span class="text-xs font-bold text-white">Sun azimuth <span class="parameter-value">{art.sunAzimuth.toFixed(0)}°</span><HelpTip field="terrain_sun_azimuth" /></span>
               <input type="range" min="-180" max="180" step="1" class="w-full mt-1"
                 value={art.sunAzimuth} on:input={(e) => setArt({ sunAzimuth: Number(e.currentTarget.value) })}>
             </label>
             <label class="block">
-              <span class="text-xs font-bold text-white">Flight altitude <span class="font-mono font-normal" style="color:var(--ink-muted);">{art.flightAltitude.toFixed(2)}×</span><HelpTip field="terrain_flight_altitude" /></span>
+              <span class="text-xs font-bold text-white">Flight altitude <span class="parameter-value">{art.flightAltitude.toFixed(2)}×</span><HelpTip field="terrain_flight_altitude" /></span>
               <input type="range" min="0.5" max="2.5" step="0.05" class="w-full mt-1"
                 value={art.flightAltitude} on:input={(e) => setArt({ flightAltitude: Number(e.currentTarget.value) })}>
             </label>
             <label class="block">
-              <span class="text-xs font-bold text-white">Time scale <span class="font-mono font-normal" style="color:var(--ink-muted);">{art.timeScale.toFixed(2)}×</span><HelpTip field="terrain_time_scale" /></span>
+              <span class="text-xs font-bold text-white">Time scale <span class="parameter-value">{art.timeScale.toFixed(2)}×</span><HelpTip field="terrain_time_scale" /></span>
               <input type="range" min="0.5" max="2" step="0.05" class="w-full mt-1"
                 value={art.timeScale} on:input={(e) => setArt({ timeScale: Number(e.currentTarget.value) })}>
             </label>
@@ -566,7 +566,7 @@
                 Step
                 <input type="range" min="0.5" max="6" step="0.1" style="width: 120px;"
                   value={art.terraceStep} on:input={(e) => setArt({ terraceStep: Number(e.currentTarget.value) })}>
-                <span class="font-mono" style="color:var(--ink-muted);">{art.terraceStep.toFixed(1)}</span>
+                <span class="font-mono" style="color:#e4dcff; font-weight:650;">{art.terraceStep.toFixed(1)}</span>
               </label>
             {/if}
           </div>
@@ -595,12 +595,12 @@
                 </div>
               </label>
               <label class="block">
-                <span class="text-xs font-bold text-white">Size <span class="font-mono font-normal" style="color:var(--ink-muted);">{art.lyricSize.toFixed(0)}px</span></span>
+                <span class="text-xs font-bold text-white">Size <span class="parameter-value">{art.lyricSize.toFixed(0)}px</span></span>
                 <input type="range" min="14" max="64" step="1" class="w-full mt-1"
                   value={art.lyricSize} on:input={(e) => setArt({ lyricSize: Number(e.currentTarget.value) })}>
               </label>
               <label class="block">
-                <span class="text-xs font-bold text-white">Line width <span class="font-mono font-normal" style="color:var(--ink-muted);">{art.lyricWidth.toFixed(0)}%</span></span>
+                <span class="text-xs font-bold text-white">Line width <span class="parameter-value">{art.lyricWidth.toFixed(0)}%</span></span>
                 <input type="range" min="24" max="76" step="1" class="w-full mt-1"
                   value={art.lyricWidth} on:input={(e) => setArt({ lyricWidth: Number(e.currentTarget.value) })}>
               </label>
@@ -712,7 +712,7 @@
                       <input type="range" min={target.min} max={target.max} step={target.step} class="flex-1"
                         value={kf.value}
                         on:input={(e) => updateKeyframe(target.key, i, { value: Number(e.currentTarget.value) })}>
-                      <span class="text-[11px] font-mono shrink-0 w-8 text-right" style="color: var(--ink-muted);">{kf.value.toFixed(2)}</span>
+                      <span class="text-[11px] font-mono font-semibold shrink-0 w-8 text-right" style="color: #e4dcff;">{kf.value.toFixed(2)}</span>
                       <button type="button" class="text-[11px] px-1.5 py-0.5 rounded"
                         style="color: rgba(240,138,138,0.8);"
                         on:click={() => removeKeyframe(target.key, i)}>x</button>
@@ -726,48 +726,55 @@
 
         <!-- 4. Where the words are cut -->
         <section>
-          <p class="t-caption mb-2">Lyric landmarks</p>
-          {#if !timedLines.length}
-            <p class="text-xs" style="color: var(--ink-muted);">
-              No timed lyrics for this track. Add them in the Lyrics step and they will appear here to place.
-            </p>
-          {:else}
-            <p class="text-xs mb-4" style="color: var(--ink-muted);">
-              Drag each line along the track and choose the frequency band it is cut into.
-              These positions are your decision, not a measurement — the package records them as such.
-            </p>
-            <div class="space-y-3">
-              {#each lyricLines as line, index}
-                <div class="rounded-xl p-3" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-dim);">
-                  <div class="flex items-baseline justify-between gap-3 mb-2">
-                    <span class="text-xs text-white truncate">{line.text || `Line ${index + 1}`}</span>
-                    <span class="text-[11px] font-mono shrink-0" style="color: var(--ink-muted);">
-                      {timecode(line.aligned_seconds)} · {line.terrain_band_hz} Hz
-                    </span>
-                  </div>
-                  <label class="block mb-1">
-                    <span class="sr-only">Time for line {index + 1}<HelpTip field="landmark_time" /></span>
-                    <input type="range" min="0" max={duration} step="0.05" class="w-full"
-                      value={line.aligned_seconds}
-                      on:input={(e) => moveLandmark(index, { time: Number(e.currentTarget.value) })}>
-                  </label>
-                  <label class="block">
-                    <span class="sr-only">Frequency band for line {index + 1}<HelpTip field="landmark_band" /></span>
-                    <input type="range" min="0" max={(bandCentres.length || 128) - 1} step="1" class="w-full"
-                      value={line.terrain_band}
-                      on:input={(e) => moveLandmark(index, { band: Number(e.currentTarget.value) })}>
-                  </label>
+          <details class="landmark-disclosure">
+            <summary class="t-caption">
+              <span>Lyric landmarks</span>
+              <span class="landmark-count">{timedLines.length ? `${timedLines.length} timed lines` : 'No timed lyrics'}</span>
+            </summary>
+            <div class="landmark-content">
+              {#if !timedLines.length}
+                <p class="text-xs" style="color: var(--ink-muted);">
+                  No timed lyrics for this track. Add them in the Lyrics step and they will appear here to place.
+                </p>
+              {:else}
+                <p class="text-xs mb-4" style="color: var(--ink-muted);">
+                  Drag each line along the track and choose the frequency band it is cut into.
+                  These positions are your decision, not a measurement — the package records them as such.
+                </p>
+                <div class="space-y-3">
+                  {#each lyricLines as line, index}
+                    <div class="rounded-xl p-3" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-dim);">
+                      <div class="flex items-baseline justify-between gap-3 mb-2">
+                        <span class="text-xs text-white truncate">{line.text || `Line ${index + 1}`}</span>
+                        <span class="landmark-value text-[11px] font-mono shrink-0">
+                          {timecode(line.aligned_seconds)} · {line.terrain_band_hz} Hz
+                        </span>
+                      </div>
+                      <label class="block mb-1">
+                        <span class="sr-only">Time for line {index + 1}<HelpTip field="landmark_time" /></span>
+                        <input type="range" min="0" max={duration} step="0.05" class="w-full"
+                          value={line.aligned_seconds}
+                          on:input={(e) => moveLandmark(index, { time: Number(e.currentTarget.value) })}>
+                      </label>
+                      <label class="block">
+                        <span class="sr-only">Frequency band for line {index + 1}<HelpTip field="landmark_band" /></span>
+                        <input type="range" min="0" max={(bandCentres.length || 128) - 1} step="1" class="w-full"
+                          value={line.terrain_band}
+                          on:input={(e) => moveLandmark(index, { band: Number(e.currentTarget.value) })}>
+                      </label>
+                    </div>
+                  {/each}
                 </div>
-              {/each}
+                {#if problems.length}
+                  <ul class="mt-3 space-y-1">
+                    {#each problems as problem}
+                      <li class="text-xs" style="color:#F0C98A;">{problem}</li>
+                    {/each}
+                  </ul>
+                {/if}
+              {/if}
             </div>
-            {#if problems.length}
-              <ul class="mt-3 space-y-1">
-                {#each problems as problem}
-                  <li class="text-xs" style="color:#F0C98A;">{problem}</li>
-                {/each}
-              </ul>
-            {/if}
-          {/if}
+          </details>
         </section>
 
         <!-- 5. What a collector's machine will run -->
@@ -806,6 +813,15 @@
   }
   .house-setup { max-width: 720px; }
   .house-heading { margin: 0; color: #fff; font-size: 1.2rem; font-weight: 800; }
+  .parameter-value { display: inline-flex; align-items: center; margin-left: .35rem; padding: .08rem .42rem; border: 1px solid rgba(180,160,255,.34); border-radius: 999px; color: #f0eaff; background: rgba(123,92,240,.16); font: 650 .72rem/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; }
+  .landmark-value { color: #ded4ff; font-variant-numeric: tabular-nums; }
+  .landmark-disclosure { padding: 12px 14px; border: 1px solid var(--border-dim); border-radius: 12px; background: rgba(255,255,255,.02); }
+  .landmark-disclosure > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; cursor: pointer; list-style: none; }
+  .landmark-disclosure > summary::-webkit-details-marker { display: none; }
+  .landmark-disclosure > summary::after { content: '+'; color: #d6caff; font-size: 1rem; font-weight: 700; }
+  .landmark-disclosure[open] > summary::after { content: '−'; }
+  .landmark-count { margin-left: auto; color: #d9ccff; font-size: .7rem; font-weight: 600; letter-spacing: 0; text-transform: none; }
+  .landmark-content { padding-top: 14px; }
   .house-description, .house-preview-note, .house-empty { color: var(--ink-muted); font-size: .78rem; line-height: 1.55; }
   .house-description { max-width: 620px; margin: 7px 0 0; }
   .house-room-list { display: grid; gap: 8px; }

@@ -1,5 +1,7 @@
 <script>
   import HelpTip from './HelpTip.svelte';
+  import LocationAutocomplete from '#lib/components/studio/LocationAutocomplete.svelte';
+  import ReleaseDatePicker from '#lib/components/studio/ReleaseDatePicker.svelte';
   import { releaseProject } from '#lib/stores/package.js';
   import { createTrack, duplicateTrack as duplicateReleaseTrack, orderedTracks, removeTrack, reorderTrack } from '#lib/domain/release.js';
 
@@ -133,7 +135,7 @@
           <input id="track-title" class="input-dark" type="text" value={selected.title} on:input={(event) => updateTrack(selectedTrackId, { title: event.currentTarget.value })} placeholder="Title of this musical work" />
         </div>
         <div>
-          <label class="label-dark" for="track-subtitle">Subtitle<HelpTip field="track_subtitle" /></label>
+            <label class="label-dark" for="track-subtitle">Subtitle <span class="optional-label">Optional</span><HelpTip field="track_subtitle" /></label>
           <input id="track-subtitle" class="input-dark" type="text" value={selected.subtitle} on:input={(event) => updateTrack(selectedTrackId, { subtitle: event.currentTarget.value })} placeholder="Movement, mix, or performance subtitle" />
         </div>
 
@@ -150,28 +152,28 @@
 
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="label-dark" for="track-featured">Featured artists<HelpTip field="track_featured" /></label>
+            <label class="label-dark" for="track-featured">Featured artists <span class="optional-label">Optional</span><HelpTip field="track_featured" /></label>
             <input id="track-featured" class="input-dark" type="text" value={selected.featured_artists.join(', ')} on:input={(event) => setList('featured_artists', event.currentTarget.value)} placeholder="Comma-separated" />
           </div>
           <div>
-            <label class="label-dark" for="track-producers">Producers<HelpTip field="track_producers" /></label>
+            <label class="label-dark" for="track-producers">Producers <span class="optional-label">Optional</span><HelpTip field="track_producers" /></label>
             <input id="track-producers" class="input-dark" type="text" value={selected.producers.join(', ')} on:input={(event) => setList('producers', event.currentTarget.value)} placeholder="Comma-separated" />
           </div>
         </div>
 
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="label-dark" for="track-writers">Writers / composers<HelpTip field="track_writers" /></label>
+            <label class="label-dark" for="track-writers">Writers / composers <span class="optional-label">Optional</span><HelpTip field="track_writers" /></label>
             <input id="track-writers" class="input-dark" type="text" value={selected.writers.join(', ')} on:input={(event) => setList('writers', event.currentTarget.value)} placeholder="Comma-separated" />
           </div>
           <div>
-            <label class="label-dark" for="track-isrc">ISRC<HelpTip field="track_isrc" /></label>
-            <input id="track-isrc" class="input-dark font-mono text-xs" type="text" value={selected.isrc} on:input={(event) => updateTrack(selectedTrackId, { isrc: event.currentTarget.value.toUpperCase() })} placeholder="Optional" />
+            <label class="label-dark" for="track-isrc">ISRC <span class="optional-label">Optional</span><HelpTip field="track_isrc" /></label>
+            <input id="track-isrc" class="input-dark font-mono text-xs" type="text" value={selected.isrc} on:input={(event) => updateTrack(selectedTrackId, { isrc: event.currentTarget.value.toUpperCase() })} placeholder="Recording identifier" />
           </div>
         </div>
 
         <div>
-          <label class="label-dark" for="track-description">Track notes<HelpTip field="track_description" /></label>
+          <label class="label-dark" for="track-description">Track notes <span class="optional-label">Optional</span><HelpTip field="track_description" /></label>
           <textarea id="track-description" class="input-dark resize-none" rows="3" value={selected.description} on:input={(event) => updateTrack(selectedTrackId, { description: event.currentTarget.value })} placeholder="Context, recording notes, or movement description"></textarea>
         </div>
 
@@ -182,7 +184,7 @@
             Use release-level credits<HelpTip field="track_inherit_credits" />
           </label>
           {#if !selected.inherit_release_credits}
-            <label class="label-dark" for="track-credits">Track-specific credits<HelpTip field="track_credits" /></label>
+            <label class="label-dark" for="track-credits">Track-specific credits <span class="optional-label">Optional</span><HelpTip field="track_credits" /></label>
             <textarea id="track-credits" class="input-dark resize-none font-mono text-xs" rows="3"
               value={selected.credits?.text || ''}
               on:input={(event) => updateTrack(selectedTrackId, { credits: { ...selected.credits, text: event.currentTarget.value } })}
@@ -192,21 +194,21 @@
 
         <div class="grid sm:grid-cols-3 gap-3">
           <div>
-            <label class="label-dark" for="track-release-date">Track release date<HelpTip field="track_release_date" /></label>
-            <input id="track-release-date" class="input-dark" type="date" value={selected.release_date} on:input={(event) => updateTrack(selectedTrackId, { release_date: event.currentTarget.value })} />
+            <label class="label-dark" for="track-release-date">Track release date <span class="optional-label">Optional</span><HelpTip field="track_release_date" /></label>
+            <ReleaseDatePicker id="track-release-date" value={selected.release_date} on:change={(event) => updateTrack(selectedTrackId, { release_date: event.detail })} />
           </div>
           <div>
-            <label class="label-dark" for="track-recording-date">Recording date<HelpTip field="track_recording_date" /></label>
-            <input id="track-recording-date" class="input-dark" type="date" value={selected.recording_date} on:input={(event) => updateTrack(selectedTrackId, { recording_date: event.currentTarget.value })} />
+            <label class="label-dark" for="track-recording-date">Recording date <span class="optional-label">Optional</span><HelpTip field="track_recording_date" /></label>
+            <ReleaseDatePicker id="track-recording-date" value={selected.recording_date} on:change={(event) => updateTrack(selectedTrackId, { recording_date: event.detail })} />
           </div>
           <div>
-            <label class="label-dark" for="track-recording-location">Recording location<HelpTip field="track_recording_location" /></label>
-            <input id="track-recording-location" class="input-dark" type="text" value={selected.recording_location} on:input={(event) => updateTrack(selectedTrackId, { recording_location: event.currentTarget.value })} />
+            <label class="label-dark" for="track-recording-location">Recording location <span class="optional-label">Optional</span><HelpTip field="track_recording_location" /></label>
+            <LocationAutocomplete id="track-recording-location" value={selected.recording_location} on:input={(event) => updateTrack(selectedTrackId, { recording_location: event.detail })} />
           </div>
         </div>
         {#if $releaseProject.release.release_type === 'compilation'}
           <div>
-            <label class="label-dark" for="source-release">Source release<HelpTip field="source_release" /></label>
+            <label class="label-dark" for="source-release">Source release <span class="optional-label">Optional</span><HelpTip field="source_release" /></label>
             <input id="source-release" class="input-dark" type="text" value={selected.source_release} on:input={(event) => updateTrack(selectedTrackId, { source_release: event.currentTarget.value })} placeholder="Original release or archive source" />
           </div>
         {/if}
@@ -226,6 +228,10 @@
           {/each}
         </div>
       </div>
+
+<style>
+  .optional-label { display: inline-flex; align-items: center; margin-left: 4px; padding: 2px 7px; border: 1px solid rgba(123,92,240,.24); border-radius: 999px; color: #d9ccff; background: rgba(123,92,240,.1); font-size: .64rem; font-weight: 650; }
+</style>
     {/if}
   {:else}
     <div class="glass rounded-xl p-8 text-center">

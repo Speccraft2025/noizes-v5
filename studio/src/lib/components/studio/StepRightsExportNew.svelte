@@ -142,10 +142,10 @@
     on:back={handleBack}
   >
     <div class="rights-grid">
-      <StudioField label="Copyright">
-        <input type="text" bind:value={$rights.copyright} placeholder="© {new Date().getFullYear()} {$identity.artist || 'Artist Name'}" />
+      <StudioField label="Copyright" optional>
+        <input type="text" bind:value={$rights.copyright} placeholder="© {new Date().getFullYear()} Owner’s name" />
       </StudioField>
-      <StudioField label="License">
+      <StudioField label="License" optional>
         <select bind:value={$rights.license}>
           {#each LICENSES as license}<option value={license}>{license}</option>{/each}
         </select>
@@ -159,7 +159,7 @@
     <div class="credits-section">
       <div class="credits-header">
         <div>
-          <p class="credits-title">Release credits</p>
+          <p class="credits-title">Release credits <span class="section-optional">Optional</span></p>
           <p class="credits-hint">Featured artists from Identity are added automatically.</p>
         </div>
         <button type="button" class="credits-add" on:click={() => openCredit()}>+ Add credit</button>
@@ -204,7 +204,7 @@
 
     {#if tracks.length}
       <div class="track-rights-section">
-        <p class="section-subtitle">Track-level rights</p>
+        <p class="section-subtitle">Track-level rights <span class="section-optional">Optional overrides</span></p>
         <div class="track-pills">
           {#each tracks as track}
             <button type="button" class="track-pill" class:track-pill-active={selectedTrackId === track.track_id} on:click={() => selectedTrackId = track.track_id}>
@@ -225,22 +225,22 @@
 
             {#if !selectedTrack.inherit_release_rights}
               <div class="rights-grid">
-                <StudioField label="Master rights holder">
+                <StudioField label="Master rights holder" optional>
                   <input type="text" value={trackRights.master?.rights_holder || ''} on:input={(e) => updateTrack('master', { rights_holder: e.currentTarget.value })} />
                 </StudioField>
-                <StudioField label="Master copyright">
+                <StudioField label="Master copyright" optional>
                   <input type="text" value={trackRights.master?.copyright || ''} on:input={(e) => updateTrack('master', { copyright: e.currentTarget.value })} />
                 </StudioField>
               </div>
               <div class="rights-grid">
-                <StudioField label="Composition rights holder">
+                <StudioField label="Composition rights holder" optional>
                   <input type="text" value={trackRights.composition?.rights_holder || ''} on:input={(e) => updateTrack('composition', { rights_holder: e.currentTarget.value })} />
                 </StudioField>
-                <StudioField label="Publisher">
+                <StudioField label="Publisher" optional>
                   <input type="text" value={trackRights.composition?.publisher || ''} on:input={(e) => updateTrack('composition', { publisher: e.currentTarget.value })} />
                 </StudioField>
               </div>
-              <StudioField label="Track licence / permission">
+              <StudioField label="Track licence / permission" optional>
                 <textarea rows="3" value={trackRights.licence?.notes || ''} on:input={(e) => updateTrack('licence', { notes: e.currentTarget.value })}></textarea>
               </StudioField>
             {/if}
@@ -361,10 +361,10 @@
       </div>
 
       <div class="modal-grid">
-        <StudioField label="Name">
+        <StudioField label="Name *">
           <input type="text" value={creditForm.name} on:input={(e) => updateCreditField('name', e.currentTarget.value)} placeholder="Person, artist or organisation" />
         </StudioField>
-        <StudioField label="Role">
+        <StudioField label="Role *">
           <input type="text" list="credit-roles-list" value={creditForm.role} on:input={(e) => updateCreditField('role', e.currentTarget.value)} placeholder="Featured Artist" />
           <datalist id="credit-roles-list">{#each CREDIT_ROLES as r}<option value={r}></option>{/each}</datalist>
         </StudioField>
@@ -415,6 +415,7 @@
   .rights-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
   .export-panel { margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--border-dim); }
   .section-subtitle { font-size: 0.82rem; font-weight: 700; color: var(--ink-secondary); margin: 0 0 8px; letter-spacing: 0.02em; }
+  .section-optional { margin-left: 6px; color: #d9ccff; font-size: .67rem; font-weight: 650; letter-spacing: 0; }
 
   .credits-section { display: flex; flex-direction: column; gap: 12px; }
   .credits-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }

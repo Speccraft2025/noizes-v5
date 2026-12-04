@@ -258,7 +258,7 @@
           {#if !selectedVersions.some((v) => v.is_primary)}
             <MagneticDropZone
               accept="audio/*,.wav,.flac,.mp3,.m4a"
-              label="Drop primary master"
+              label="Drop primary master · Required"
               hint="WAV · FLAC · MP3 · M4A"
               on:files={(e) => attachAudio(e.detail[0], 'primary_master')}
             />
@@ -271,7 +271,7 @@
               {/each}
             </select>
             <label class="asset-add-btn">
-              + Add version
+              + Add optional version
               <input class="sr-only" type="file" accept="audio/*,.wav,.flac,.mp3,.m4a" on:change={(e) => { attachAudio(e.currentTarget.files?.[0], alternateRole); e.currentTarget.value = ''; }} />
             </label>
           </div>
@@ -282,7 +282,7 @@
     {/if}
 
     <div class="asset-card">
-      <p class="asset-card-title">Continuous master</p>
+      <p class="asset-card-title">Continuous master <span class="asset-status asset-status-optional">Optional</span></p>
       <p class="asset-card-sub">For DJ mixes and live recordings</p>
       {#if continuousMaster}
         <div class="asset-row">
@@ -319,7 +319,7 @@
   >
     <div class="artwork-grid">
       <div class="asset-card">
-        <p class="asset-card-title">Main cover *</p>
+        <p class="asset-card-title">Main cover <span class="asset-status asset-status-required">Required</span></p>
         {#if mainCover}
           <div class="asset-row">
             <span class="asset-icon" style="color:var(--spectral-violet);">◼</span>
@@ -334,7 +334,7 @@
       {#if tracks.length && selectedTrack}
         <div class="asset-card">
           <div class="asset-card-header">
-            <p class="asset-card-title">Track artwork</p>
+            <p class="asset-card-title">Track artwork <span class="asset-status asset-status-optional">Optional</span></p>
             <select class="asset-select-small" bind:value={selectedTrackId}>
               {#each tracks as t}<option value={t.track_id}>{t.disc_number}.{t.track_number} {t.title || 'Untitled'}</option>{/each}
             </select>
@@ -357,7 +357,7 @@
 
     <div class="asset-card">
       <div class="asset-card-header">
-        <p class="asset-card-title">Supplementary assets</p>
+        <p class="asset-card-title">Supplementary assets <span class="asset-status asset-status-optional">Optional</span></p>
       </div>
       <div class="asset-add-row">
         <select class="asset-select" bind:value={releaseSupplementRole}>
@@ -382,7 +382,7 @@
 
     {#if tracks.length && selectedTrack}
       <div class="asset-card">
-        <p class="asset-card-title">Track media & documents</p>
+        <p class="asset-card-title">Track media &amp; documents <span class="asset-status asset-status-optional">Optional</span></p>
         <div class="asset-add-row">
           <select class="asset-select" bind:value={trackSupplementRole}>
             {#each Object.entries(TRACK_SUPPORT) as [role, def]}<option value={role}>{def.label}</option>{/each}
@@ -507,6 +507,9 @@
   .asset-card-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   .asset-card-title { font-size: 0.88rem; font-weight: 800; color: #fff; margin: 0; }
   .asset-card-sub { font-size: 0.75rem; color: var(--ink-muted); margin: 0; }
+  .asset-status { display: inline-flex; align-items: center; margin-left: 7px; padding: 2px 7px; border: 1px solid transparent; border-radius: 999px; font-size: .63rem; font-weight: 650; vertical-align: middle; }
+  .asset-status-optional { border-color: rgba(123,92,240,.24); color: #d9ccff; background: rgba(123,92,240,.1); }
+  .asset-status-required { border-color: rgba(240,176,107,.32); color: #f3d1a2; background: rgba(240,176,107,.1); }
 
   .asset-row {
     display: flex;

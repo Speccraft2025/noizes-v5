@@ -16,15 +16,6 @@
 </svelte:head>
 
 <div class="min-h-screen" style="background: var(--bg-deep); color: var(--parchment);">
-  <!-- Nav bar -->
-  <nav class="sticky top-0 z-50 border-b flex items-center justify-between px-6 md:px-8 h-14"
-    style="background: rgba(3,3,3,0.92); backdrop-filter: blur(20px); border-color: var(--border-dim);">
-    <a href="/" class="flex items-center gap-2 shrink-0">
-      <img src="/logo-wordmark.png" alt="NOIZES" class="h-7 w-auto" />
-    </a>
-    <a href="/auth/login" class="btn-ghost py-1.5 px-5 text-sm rounded-full">Sign in</a>
-  </nav>
-
   <div class="max-w-3xl mx-auto px-6 py-16">
     <!-- Document nav -->
     <div class="flex flex-wrap gap-2 mb-12">

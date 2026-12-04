@@ -526,13 +526,15 @@
       const currentPos = new THREE.Vector3(0, 0.35, 0);
       let currentScale = 0;
       const dummy = new THREE.Object3D();
-      const clock = new THREE.Clock();
+      let previousFrame = performance.now();
+      const animationStartedAt = previousFrame;
       let animId;
 
-      function frame() {
+      function frame(now = performance.now()) {
         animId = requestAnimationFrame(frame);
-        const dt = Math.min(clock.getDelta(), 0.05);
-        const t = clock.elapsedTime;
+        const dt = Math.min(Math.max((now - previousFrame) / 1000, 0), 0.05);
+        previousFrame = now;
+        const t = (now - animationStartedAt) / 1000;
 
         const target = started
           ? evaluateOrbPath(scrollProgress)

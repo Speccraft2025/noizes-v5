@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Noizes — Open .nz packages</title>
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#030303">
@@ -90,6 +90,24 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:-apple-
 @media(max-width:600px){#drop-screen{padding:32px 18px}.logo{margin-bottom:22px}.drop-zone{padding:42px 20px;border-radius:22px}.pills{gap:7px;margin-top:28px}.pill{font-size:10px;padding:5px 10px}}
 @media(max-width:440px){#launch-screen{padding:24px 16px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+.viewer-nav{position:fixed;z-index:80;inset:0 0 auto;height:56px;display:flex;align-items:center;gap:18px;padding:0 22px;border-bottom:1px solid var(--border);background:rgba(3,3,3,.94);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
+.viewer-brand{display:flex;align-items:center;flex:0 0 auto}.viewer-brand img{display:block;width:auto;height:26px}
+.viewer-nav-links{display:flex;align-items:center;gap:3px;min-width:0}
+.viewer-nav-links a,.viewer-nav-account a{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 10px;border:1px solid transparent;border-radius:99px;color:#9994a5;font-size:12px;font-weight:650;text-decoration:none;white-space:nowrap}
+.viewer-nav-links a:hover,.viewer-nav-account a:hover{color:#fff;background:rgba(123,92,240,.12);border-color:rgba(123,92,240,.25)}
+.viewer-nav-account{display:flex;align-items:center;gap:4px;margin-left:auto;padding-left:8px;flex:0 0 auto}
+.viewer-nav-account .viewer-signup{color:#fff;background:linear-gradient(135deg,#7B5CF0,#4B6BF0)}
+.viewer-nav-toggle{display:none;width:44px;height:44px;flex:0 0 auto;align-items:center;justify-content:center;flex-direction:column;gap:5px;border:1px solid rgba(255,255,255,.12);border-radius:12px;background:rgba(255,255,255,.04);cursor:pointer}
+.viewer-nav-toggle span{width:15px;height:1px;background:#aaa}
+.viewer-mobile-menu{position:absolute;top:100%;left:0;right:0;display:flex;flex-direction:column;gap:4px;padding:10px 14px 14px;border-top:1px solid rgba(255,255,255,.08);background:rgba(3,3,3,.98);box-shadow:0 16px 36px rgba(0,0,0,.32)}
+.viewer-mobile-menu[hidden]{display:none}
+.viewer-mobile-menu a{display:flex;align-items:center;min-height:44px;padding:0 12px;border:1px solid transparent;border-radius:12px;color:#c8c4d1;font-size:14px;font-weight:650;text-decoration:none}
+.viewer-mobile-menu a:hover,.viewer-mobile-menu a[aria-current="page"]{color:#fff;background:rgba(123,92,240,.14);border-color:rgba(123,92,240,.26)}
+.viewer-mobile-account{display:flex;flex-direction:column;gap:2px;margin-top:6px;padding-top:8px;border-top:1px solid rgba(255,255,255,.08)}
+.viewer-mobile-account a{color:#b6a6ff}
+.topbar{top:max(68px,calc(env(safe-area-inset-top) + 54px))}
+@media(max-width:1100px){.viewer-nav{height:52px;gap:12px;padding:0 12px}.viewer-brand img{height:23px}.viewer-nav-links{flex:1;overflow-x:auto;scrollbar-width:none}.viewer-nav-links::-webkit-scrollbar{display:none}.viewer-nav-links a{padding:0 8px;font-size:11px}.viewer-nav-account{display:none}.topbar{top:max(62px,calc(env(safe-area-inset-top) + 50px))}}
+@media(max-width:760px){.viewer-nav{justify-content:space-between}.viewer-nav-links{display:none}.viewer-nav-toggle{display:flex}.viewer-mobile-menu{position:absolute}.topbar{top:max(62px,calc(env(safe-area-inset-top) + 50px))}}
 </style>
 </head>
 <body>
@@ -105,6 +123,52 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:-apple-
 </div>
 </noscript>
 
+<header class="viewer-nav" aria-label="Noizes site navigation">
+  <a href="/" class="viewer-brand" aria-label="Noizes home"><img src="./logo-wordmark.png" alt="NOIZES"></a>
+  <nav class="viewer-nav-links" aria-label="Main navigation">
+    <a href="/studio">◈ Studio</a>
+    <a href="/exchange">⬡ Exchange</a>
+    <a href="/collection">◉ Collection</a>
+    <a href="/open" aria-current="page">⬟ Open .nz</a>
+    <a href="/settings">⚙ Account</a>
+  </nav>
+  <div class="viewer-nav-account">
+    <a href="/auth/login">Sign in</a>
+    <a href="/auth/signup" class="viewer-signup">Sign up</a>
+  </div>
+  <button class="viewer-nav-toggle" id="viewer-menu-toggle" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="viewer-mobile-menu">
+    <span></span><span></span><span></span>
+  </button>
+  <nav class="viewer-mobile-menu" id="viewer-mobile-menu" aria-label="Mobile navigation" hidden>
+    <a href="/studio">◈ Studio</a>
+    <a href="/exchange">⬡ Exchange</a>
+    <a href="/collection">◉ Collection</a>
+    <a href="/open" aria-current="page">⬟ Open .nz</a>
+    <a href="/settings">⚙ Account</a>
+    <div class="viewer-mobile-account">
+      <a href="/auth/login">Sign in</a>
+      <a href="/auth/signup">Sign up</a>
+    </div>
+  </nav>
+</header>
+
+<script>
+!function(){
+  var toggle=document.getElementById('viewer-menu-toggle');
+  var menu=document.getElementById('viewer-mobile-menu');
+  if(!toggle||!menu)return;
+  function closeMenu(){menu.hidden=true;toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-label','Open navigation menu')}
+  toggle.addEventListener('click',function(){
+    var open=menu.hidden;
+    menu.hidden=!open;
+    toggle.setAttribute('aria-expanded',String(open));
+    toggle.setAttribute('aria-label',open?'Close navigation menu':'Open navigation menu');
+  });
+  menu.addEventListener('click',function(event){if(event.target.closest('a'))closeMenu()});
+  document.addEventListener('keydown',function(event){if(event.key==='Escape'&&!menu.hidden){closeMenu();toggle.focus()}});
+}();
+</script>
+
 <div id="launch-screen" aria-label="Noizes is opening" role="status" aria-live="polite">
   <div class="launch-content">
     <div class="launch-mark" aria-hidden="true"><img src="./logo-icon.png" alt=""></div>
@@ -112,15 +176,17 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:-apple-
 </div>
 
 <script>
-// Keep the branded opener visible until the self-contained viewer is ready.
+// Hold the branded opener briefly after the self-contained viewer is ready.
 (function(){
   var launchScreen = document.getElementById('launch-screen');
   function finishLaunch(){
-    var handoffDelay = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 450;
+    var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var handoffDelay = reducedMotion ? 0 : 320;
+    var minimumVisible = reducedMotion ? 0 : 700;
     window.setTimeout(function(){
       launchScreen.classList.add('is-hidden');
       window.setTimeout(function(){ document.getElementById('drop-screen').classList.add('is-ready'); }, handoffDelay);
-    }, Math.max(0, 4000 - handoffDelay));
+    }, Math.max(0, minimumVisible - handoffDelay));
   }
   if (document.readyState === 'complete') finishLaunch();
   else window.addEventListener('load', finishLaunch, { once: true });

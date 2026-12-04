@@ -23,7 +23,11 @@ export async function POST({ request, locals }) {
   const sb = createClient(PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
   const { data: updated, error: upErr } = await sb
     .from('acquisitions')
-    .update({ accepting_offers: accepting })
+    .update({
+      accepting_offers: accepting,
+      listing_state: accepting ? 'offers_open' : 'not_listed',
+      listed_at: accepting ? new Date().toISOString() : null,
+    })
     .eq('id', acquisitionId)
     .eq('owner_id', locals.user.id)
     .select('id')

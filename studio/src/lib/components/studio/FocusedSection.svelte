@@ -25,6 +25,11 @@
     });
   });
 
+  onMount(() => {
+    sectionEl?.addEventListener('keydown', handleKeydown);
+    return () => sectionEl?.removeEventListener('keydown', handleKeydown);
+  });
+
   function handleContinue() {
     if (!continueDisabled) dispatch('continue');
   }
@@ -53,7 +58,6 @@
   class:focused-section-wide={wide}
   class:focused-section-entered={entered}
   class:focused-section-hidden={!visible}
-  on:keydown={handleKeydown}
   role="group"
   aria-label="{stepLabel} — {sectionLabel}"
 >

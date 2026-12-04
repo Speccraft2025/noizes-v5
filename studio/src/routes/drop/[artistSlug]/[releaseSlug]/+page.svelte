@@ -180,10 +180,9 @@
 <DropAnalyticsTracker bind:this={tracker} releaseId={release.id} />
 
 <div class="min-h-screen" style="background: var(--bg-deep);">
-  <!-- Minimal header. A shared link should open onto the object, not onto a
-       product navigation bar. -->
+  <!-- Drop page actions sit below the sitewide navigation. -->
   <header
-    class="sticky top-0 z-40 border-b"
+    class="sticky top-14 z-40 border-b"
     style="background: rgba(3,3,3,0.9); backdrop-filter: blur(20px); border-color: var(--border-dim);"
   >
     <div class="max-w-6xl mx-auto px-5 md:px-8 h-14 flex items-center justify-between gap-4">

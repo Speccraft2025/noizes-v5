@@ -28,11 +28,7 @@
   <header class="studio-header">
     <div class="studio-header-inner">
       <div class="studio-header-left">
-        <a href="/" class="studio-brand">
-          <img src="/logo-wordmark.png" alt="NOIZES" class="studio-brand-logo" />
-          <span class="studio-brand-divider"></span>
-          <span class="studio-brand-label">STUDIO</span>
-        </a>
+        <span class="studio-brand-label">Release studio</span>
       </div>
       <div class="studio-header-right">
         <SaveStatus status={draftStatus} savedAt={draftSavedAt} />
@@ -119,7 +115,7 @@
 
   .studio-header {
     position: sticky;
-    top: 0;
+    top: 56px;
     z-index: 40;
     background: rgba(3, 3, 3, 0.92);
     backdrop-filter: blur(20px);
@@ -135,24 +131,6 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-  }
-
-  .studio-brand {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    text-decoration: none;
-  }
-
-  .studio-brand-logo {
-    height: 24px;
-    width: auto;
-  }
-
-  .studio-brand-divider {
-    width: 1px;
-    height: 20px;
-    background: var(--border-dim);
   }
 
   .studio-brand-label {
@@ -288,10 +266,6 @@
     .studio-header-inner {
       padding: 0 16px;
       height: 48px;
-    }
-
-    .studio-brand-logo {
-      height: 20px;
     }
 
     .studio-brand-label {

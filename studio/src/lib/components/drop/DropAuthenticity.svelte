@@ -96,9 +96,6 @@
           View manifest
         </TactileButton>
       {/if}
-      <TactileButton variant="ghost" size="sm" href="/validator">
-        Verify a package
-      </TactileButton>
     </div>
 
     <p class="text-xs leading-relaxed pt-1" style="color: var(--ink-muted); border-top: 1px solid var(--border-dim); padding-top: 1rem;">

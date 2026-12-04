@@ -15,6 +15,76 @@
     drivers_license: "Driver's license",
   };
 
+  const MUSIC_PLATFORMS = [
+    { value: 'spotify', label: 'Spotify', hosts: ['spotify.com'] },
+    { value: 'youtube', label: 'YouTube', hosts: ['youtube.com', 'youtu.be'] },
+    { value: 'apple-music', label: 'Apple Music', hosts: ['music.apple.com', 'itunes.apple.com'] },
+    { value: 'soundcloud', label: 'SoundCloud', hosts: ['soundcloud.com'] },
+    { value: 'audiomack', label: 'Audiomack', hosts: ['audiomack.com'] },
+    { value: 'bandcamp', label: 'Bandcamp', hosts: ['bandcamp.com'] },
+    { value: 'other', label: 'Other music link', hosts: [] },
+  ];
+
+  const SOCIAL_PLATFORMS = [
+    { value: 'instagram', label: 'Instagram', hosts: ['instagram.com'] },
+    { value: 'tiktok', label: 'TikTok', hosts: ['tiktok.com'] },
+    { value: 'x', label: 'X', hosts: ['x.com', 'twitter.com'] },
+    { value: 'facebook', label: 'Facebook', hosts: ['facebook.com', 'fb.com'] },
+    { value: 'website', label: 'Website', hosts: [] },
+    { value: 'other', label: 'Other social link', hosts: [] },
+  ];
+
+  let nextLinkId = 0;
+
+  function makeLinkRow(platform, url = '') {
+    return { id: `profile-link-${nextLinkId++}`, platform, url };
+  }
+
+  function platformForUrl(value, options) {
+    try {
+      const hostname = new URL(/^https?:\/\//i.test(value) ? value : `https://${value}`).hostname.toLowerCase();
+      return options.find((option) => option.hosts.some((host) => hostname === host || hostname.endsWith(`.${host}`)))?.value ?? options[options.length - 1].value;
+    } catch {
+      return options[options.length - 1].value;
+    }
+  }
+
+  function initialLinkRows(values, options) {
+    const rows = (Array.isArray(values) ? values : [])
+      .filter((value) => typeof value === 'string' && value.trim())
+      .map((url) => makeLinkRow(platformForUrl(url, options), url));
+    return rows.length ? rows : [makeLinkRow(options[0].value)];
+  }
+
+  let musicLinks = initialLinkRows(data.profile?.music_links, MUSIC_PLATFORMS);
+  let socialLinks = initialLinkRows(data.profile?.social_links, SOCIAL_PLATFORMS);
+
+  function serializeLinks(rows) {
+    return rows.map((row) => row.url.trim()).filter(Boolean).join('\n');
+  }
+
+  function updateLink(group, id, key, value) {
+    const rows = group === 'music' ? musicLinks : socialLinks;
+    const updated = rows.map((row) => row.id === id ? { ...row, [key]: value } : row);
+    if (group === 'music') musicLinks = updated;
+    else socialLinks = updated;
+  }
+
+  function addLink(group) {
+    if (group === 'music') {
+      if (musicLinks.length >= 5) return;
+      musicLinks = [...musicLinks, makeLinkRow(MUSIC_PLATFORMS[0].value)];
+    } else {
+      if (socialLinks.length >= 5) return;
+      socialLinks = [...socialLinks, makeLinkRow(SOCIAL_PLATFORMS[0].value)];
+    }
+  }
+
+  function removeLink(group, id) {
+    if (group === 'music') musicLinks = musicLinks.filter((row) => row.id !== id);
+    else socialLinks = socialLinks.filter((row) => row.id !== id);
+  }
+
   let savingProfile = false;
   let submittingCreator = false;
 </script>
@@ -70,12 +140,38 @@
       </div>
       <div class="grid md:grid-cols-2 gap-4">
         <div>
-          <label for="profile_music_links" class="label-dark">Music platform links</label>
-          <textarea id="profile_music_links" name="music_links" rows="4" class="input-dark w-full rounded-xl text-sm" placeholder="Spotify, Apple Music, YouTube — one per line">{profile.music_links?.join('\n') ?? ''}</textarea>
+          <span class="label-dark block">Music platform links</span>
+          <div class="profile-link-list">
+            {#each musicLinks as link (link.id)}
+              <div class="profile-link-row">
+                <select aria-label="Music platform" class="input-dark rounded-xl" value={link.platform} on:change={(event) => updateLink('music', link.id, 'platform', event.currentTarget.value)}>
+                  {#each MUSIC_PLATFORMS as platform}<option value={platform.value}>{platform.label}</option>{/each}
+                </select>
+                <input aria-label={`Paste your ${MUSIC_PLATFORMS.find((platform) => platform.value === link.platform)?.label ?? 'music'} link`} type="text" inputmode="url" maxlength="300" class="input-dark rounded-xl" placeholder={`Paste your ${MUSIC_PLATFORMS.find((platform) => platform.value === link.platform)?.label ?? 'music'} link`} value={link.url} on:input={(event) => updateLink('music', link.id, 'url', event.currentTarget.value)} />
+                <button type="button" class="remove-profile-link" aria-label="Remove music link" on:click={() => removeLink('music', link.id)}>×</button>
+              </div>
+            {/each}
+            <button type="button" class="add-profile-link" on:click={() => addLink('music')} disabled={musicLinks.length >= 5}>+ Add music link</button>
+            <p class="profile-link-hint">Choose a service, then paste your artist or profile URL. Up to five.</p>
+          </div>
+          <input id="profile_music_links" type="hidden" name="music_links" value={serializeLinks(musicLinks)} />
         </div>
         <div>
-          <label for="profile_social_links" class="label-dark">Social links</label>
-          <textarea id="profile_social_links" name="social_links" rows="4" class="input-dark w-full rounded-xl text-sm" placeholder="Instagram, TikTok, X — one per line">{profile.social_links?.join('\n') ?? ''}</textarea>
+          <span class="label-dark block">Social links</span>
+          <div class="profile-link-list">
+            {#each socialLinks as link (link.id)}
+              <div class="profile-link-row">
+                <select aria-label="Social platform" class="input-dark rounded-xl" value={link.platform} on:change={(event) => updateLink('social', link.id, 'platform', event.currentTarget.value)}>
+                  {#each SOCIAL_PLATFORMS as platform}<option value={platform.value}>{platform.label}</option>{/each}
+                </select>
+                <input aria-label={`Paste your ${SOCIAL_PLATFORMS.find((platform) => platform.value === link.platform)?.label ?? 'social'} link`} type="text" inputmode="url" maxlength="300" class="input-dark rounded-xl" placeholder={`Paste your ${SOCIAL_PLATFORMS.find((platform) => platform.value === link.platform)?.label ?? 'social'} link`} value={link.url} on:input={(event) => updateLink('social', link.id, 'url', event.currentTarget.value)} />
+                <button type="button" class="remove-profile-link" aria-label="Remove social link" on:click={() => removeLink('social', link.id)}>×</button>
+              </div>
+            {/each}
+            <button type="button" class="add-profile-link" on:click={() => addLink('social')} disabled={socialLinks.length >= 5}>+ Add social link</button>
+            <p class="profile-link-hint">Instagram and TikTok appear first. Up to five.</p>
+          </div>
+          <input id="profile_social_links" type="hidden" name="social_links" value={serializeLinks(socialLinks)} />
         </div>
       </div>
       <button type="submit" class="btn-spectral rounded-full py-2.5 px-6 text-sm font-bold" disabled={savingProfile}>
@@ -187,3 +283,20 @@
     {/if}
   </section>
 </div>
+
+<style>
+  .profile-link-list { display: flex; flex-direction: column; gap: 8px; }
+  .profile-link-row { display: grid; grid-template-columns: minmax(112px, .82fr) minmax(0, 1.7fr) 34px; gap: 7px; }
+  .profile-link-row select, .profile-link-row input { width: 100%; min-width: 0; min-height: 42px; padding: 0 11px; font-size: .78rem; }
+  .remove-profile-link { border: 1px solid var(--border-dim); border-radius: 10px; color: var(--ink-muted); background: rgba(255,255,255,.025); font-size: 1.2rem; line-height: 1; cursor: pointer; }
+  .remove-profile-link:hover { color: #fff; border-color: rgba(248,113,113,.4); }
+  .add-profile-link { align-self: flex-start; padding: 5px 2px; border: 0; background: none; color: #b6a6ff; font: inherit; font-size: .75rem; font-weight: 600; cursor: pointer; }
+  .add-profile-link:disabled { color: var(--ink-muted); cursor: default; }
+  .profile-link-hint { margin: -2px 0 0; color: var(--ink-muted); font-size: .68rem; line-height: 1.4; }
+  @media (max-width: 520px) {
+    .profile-link-row { grid-template-columns: minmax(0, 1fr) 34px; }
+    .profile-link-row select { grid-column: 1; }
+    .profile-link-row input { grid-column: 1; grid-row: 2; }
+    .profile-link-row .remove-profile-link { grid-column: 2; grid-row: 1 / span 2; }
+  }
+</style>

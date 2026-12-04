@@ -166,23 +166,6 @@
 
   <div class="relative" style="z-index: 10;">
 
-  <!-- NAV -->
-  <nav class="fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-8 h-14 border-b"
-    style="background: rgba(3,3,3,0.85); backdrop-filter: blur(20px); border-color: var(--border-dim);">
-    <img src="/logo-wordmark.png" alt="NOIZES" class="h-7 w-auto" />
-    <div class="flex items-center gap-2">
-      {#if showInstall}
-        <button on:click={installPWA}
-          class="text-xs font-semibold px-4 py-1.5 rounded-full transition-all"
-          style="background: rgba(123,92,240,0.12); color: #7B5CF0; border: 1px solid rgba(123,92,240,0.25);">
-          ⬟ Install App
-        </button>
-      {/if}
-      <a href="/auth/signup" class="btn-spectral py-1.5 px-5 text-sm rounded-full">Sign up</a>
-      <a href="/auth/login" class="btn-ghost py-1.5 px-5 text-sm rounded-full">Sign in</a>
-    </div>
-  </nav>
-
   <!-- ══ HERO ══ -->
   <section class="relative min-h-screen flex flex-col items-center justify-center text-center px-6 pt-14 pb-20">
     <div class="relative z-10 max-w-4xl mx-auto text-scrim">
@@ -201,6 +184,9 @@
       <div data-hero-fade class="flex items-center justify-center gap-3">
         <a href="/auth/signup" class="btn-spectral rounded-full py-3 px-7 text-sm font-bold">Sign up →</a>
         <a href="/auth/login" class="btn-ghost rounded-full py-3 px-7 text-sm">Sign in</a>
+        {#if showInstall}
+          <button on:click={installPWA} class="btn-ghost rounded-full py-3 px-5 text-sm">Install app</button>
+        {/if}
       </div>
     </div>
 
@@ -347,6 +333,15 @@
   .text-scrim-soft::before {
     background: radial-gradient(ellipse 55% 52% at 50% 42%,
       rgba(3, 3, 3, 0.52) 0%, rgba(3, 3, 3, 0.24) 55%, transparent 78%);
+  }
+
+  @media (max-width: 600px) {
+    .text-scrim::before {
+      inset: -18% -10%;
+      background: radial-gradient(ellipse 88% 60% at 50% 52%,
+        rgba(3, 3, 3, 0.94) 0%, rgba(3, 3, 3, 0.82) 62%,
+        rgba(3, 3, 3, 0.35) 84%, transparent 100%);
+    }
   }
 
   /* No scrolling while the ENTER gate is up */

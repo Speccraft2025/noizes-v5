@@ -971,7 +971,7 @@
     object-fit: cover;
     object-position: center 74%;
     opacity: 0.72;
-    filter: blur(24px) saturate(1.7) hue-rotate(-12deg) brightness(0.68);
+    filter: blur(10px) saturate(1.45) hue-rotate(-12deg) brightness(0.72);
     transform: scale(1.16);
   }
 
@@ -1155,7 +1155,7 @@
 
   .release-copy h2 {
     position: absolute;
-    top: 14%;
+    top: 8.5%;
     left: 8%;
     max-width: 58%;
     margin: 0;
@@ -1181,7 +1181,7 @@
 
   .artist-name {
     position: absolute;
-    top: 35%;
+    top: 31%;
     left: 8.5%;
     width: fit-content;
     max-width: 52%;

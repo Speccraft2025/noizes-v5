@@ -40,6 +40,23 @@
     statusLabel = update.stage || statusLabel;
   }
 
+  function downloadPackageFile(result) {
+    let url;
+    try {
+      url = URL.createObjectURL(result.blob);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = result.filename;
+      anchor.click();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      return true;
+    } catch (e) {
+      if (url) URL.revokeObjectURL(url);
+      error = `Package compiled, but this browser could not start the download: ${e.message || 'Download failed.'}`;
+      return false;
+    }
+  }
+
   async function previewExperience() {
     previewBusy = true;
     error = '';
@@ -97,11 +114,11 @@
         play:     $play,
         extras:   $extras,
         transcendence: $transcendence,
+        download: false,
         onProgress: progressUpdate,
       });
       exportedFilename = result.filename;
       progress = 90;
-      exported = true;
     } catch (e) {
       error = `${e.message || 'Export failed.'} No draft data was removed; adjust the failing asset or metadata and compile again.`;
       exporting = false;
@@ -190,12 +207,13 @@
         dropPath = body.drop_path || '';
         progress = 100;
         exporting = false;
+        exported = downloadPackageFile(result);
         dispatch('published');
         if (dropPath) {
           statusLabel = 'Opening your Drop Page…';
           await goto(dropPath);
-          return;
         }
+        return;
       } else {
         const body = await res.json().catch(() => ({}));
         publishError = body.message || `Publish failed (${res.status})`;
@@ -204,6 +222,10 @@
       publishError = e.message || 'Publish failed.';
     }
 
+    // On iOS Safari, starting a blob download before the publish fetches can
+    // suspend the page and abort the Exchange request. Download only after the
+    // publish attempt completes, while preserving the package on publish errors.
+    exported = downloadPackageFile(result);
     progress = 100;
     exporting = false;
   }

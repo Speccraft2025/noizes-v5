@@ -5,6 +5,7 @@ const page = readFileSync(new URL('./+page.svelte', import.meta.url), 'utf8');
 const extras = readFileSync(new URL('../../../lib/components/StepExtras.svelte', import.meta.url), 'utf8');
 const navigation = readFileSync(new URL('../../../lib/stores/studio-nav.js', import.meta.url), 'utf8');
 const rights = readFileSync(new URL('../../../lib/components/studio/StepRightsExportNew.svelte', import.meta.url), 'utf8');
+const exportStep = readFileSync(new URL('../../../lib/components/StepExport.svelte', import.meta.url), 'utf8');
 
 describe('Studio workflow contract', () => {
   it('has the seven focused product steps in order', () => {
@@ -51,5 +52,19 @@ describe('Studio workflow contract', () => {
     expect(rights).toContain('$: validation = validateReleaseProject({ ...$releaseProject, extras: $extras });');
     expect(rights).toContain('continueDisabled={blockingIssues.length > 0}');
     expect(rights).toContain('project: $releaseProject');
+  });
+
+  it('starts the package download only after Exchange publishing finishes', () => {
+    const exportHandler = exportStep.slice(exportStep.indexOf('async function doExport()'), exportStep.indexOf('const files = ['));
+    const compile = exportHandler.match(/result = await buildPackage\(\{[\s\S]*?\}\);/)?.[0] || '';
+    const uploadSetup = exportHandler.indexOf("fetch('/studio/publish/upload-urls'");
+    const finalizePublish = exportHandler.indexOf("fetch('/studio/publish'");
+    const downloadCalls = [...exportHandler.matchAll(/downloadPackageFile\(result\)/g)].map((match) => match.index);
+
+    expect(compile).toContain('download: false');
+    expect(uploadSetup).toBeGreaterThan(-1);
+    expect(finalizePublish).toBeGreaterThan(uploadSetup);
+    expect(downloadCalls).toHaveLength(2);
+    expect(downloadCalls.every((index) => index > finalizePublish)).toBe(true);
   });
 });

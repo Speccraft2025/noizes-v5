@@ -74,15 +74,17 @@
 
     <div class="glow-line"></div>
 
-    <div class="flex flex-wrap items-end justify-between gap-4">
-      <div>
-        <p class="t-caption mb-1">Price</p>
-        <p class="text-3xl font-black text-white">{formatPrice(release.price, release.currency)}</p>
+    <div id="drop-purchase-options" class="space-y-4">
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p class="t-caption mb-1">Price</p>
+          <p class="text-3xl font-black text-white">{formatPrice(release.price, release.currency)}</p>
+        </div>
+        <DropAvailability {release} />
       </div>
-      <DropAvailability {release} />
-    </div>
 
-    <DropPrimaryActions {availability} {busy} {message} on:action />
+      <DropPrimaryActions {availability} {busy} {message} on:action />
+    </div>
 
     <DropTrustIndicators {trust} />
   </div>

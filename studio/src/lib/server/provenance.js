@@ -58,7 +58,16 @@ const EVENT_FIELDS = [
 export function canonicalizeEvent(event) {
   const ordered = {};
   for (const key of EVENT_FIELDS) {
-    ordered[key] = event[key] === undefined ? null : event[key];
+    const value = event[key];
+    if (key === 'occurred_at' && value != null) {
+      // Postgres/PostgREST serializes timestamptz with an explicit offset
+      // (for example +00:00), while appendEvent starts with JavaScript's Z
+      // form. Normalize both to the same UTC string before hashing/verifying.
+      const parsed = new Date(value);
+      ordered[key] = Number.isNaN(parsed.getTime()) ? value : parsed.toISOString();
+    } else {
+      ordered[key] = value === undefined ? null : value;
+    }
   }
   return JSON.stringify(ordered);
 }

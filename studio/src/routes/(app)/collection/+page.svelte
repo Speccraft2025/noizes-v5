@@ -77,6 +77,19 @@
     } catch (e) { flash = e.message; } finally { busy = false; }
   }
 
+  async function declineOffer(offerId) {
+    busy = true; flash = '';
+    try {
+      const res = await fetch('/exchange/offers/decline', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ offer_id: offerId }),
+      });
+      if (!res.ok) throw new Error((await res.json()).message || 'Could not decline offer');
+      flash = 'Offer declined.';
+      await refreshAll();
+    } catch (e) { flash = e.message; } finally { busy = false; }
+  }
+
   async function payOffer(offerId) {
     busy = true; flash = '';
     try {
@@ -244,7 +257,10 @@
                   {#each item.offers as offer}
                     <div class="flex items-center justify-between gap-3 py-2">
                       <span class="text-sm text-white">{offer.currency} {Number(offer.amount).toLocaleString()}</span>
-                      <button class="btn-spectral py-1.5 px-4 text-xs rounded-full" disabled={busy} on:click={() => acceptOffer(offer.id)}>Accept</button>
+                      <div class="flex items-center gap-2">
+                        <button class="btn-spectral py-1.5 px-4 text-xs rounded-full" disabled={busy} on:click={() => acceptOffer(offer.id)}>Accept</button>
+                        <button class="btn-ghost py-1.5 px-4 text-xs rounded-full" disabled={busy} on:click={() => declineOffer(offer.id)}>Decline</button>
+                      </div>
                     </div>
                   {/each}
                 </div>
@@ -267,6 +283,8 @@
                 <span class="text-sm" style="color: var(--ink-muted);">{offer.currency} {Number(offer.amount).toLocaleString()}</span>
                 {#if offer.status === 'accepted'}
                   <button class="btn-spectral py-1.5 px-4 text-xs rounded-full" disabled={busy} on:click={() => payOffer(offer.id)}>Complete purchase</button>
+                {:else if offer.status === 'declined'}
+                  <span class="text-xs px-2 py-0.5 rounded-full" style="background: rgba(240,75,75,.12); color: #ffaaaa;">Declined</span>
                 {:else}
                   <span class="text-xs px-2 py-0.5 rounded-full" style="background: rgba(255,255,255,0.05); color: var(--ink-muted);">Pending</span>
                   <button class="btn-ghost py-1.5 px-4 text-xs rounded-full" disabled={busy} on:click={() => withdrawOffer(offer.id)}>Withdraw</button>

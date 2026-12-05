@@ -25,12 +25,21 @@ export async function POST({ request, locals }) {
   const admin = createClient(PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
   const { data: acq } = await admin
     .from('acquisitions')
-    .select('id, owner_id, release_id, accepting_offers, currency')
+    .select('id, owner_id, release_id, accepting_offers, listing_state, status, currency, releases ( status, visibility, withdrawn_at, resale_enabled )')
     .eq('id', acquisitionId)
     .maybeSingle();
   if (!acq) throw error(404, 'Edition not found');
   if (acq.owner_id === locals.user.id) throw error(400, 'You already hold this edition');
   if (!acq.accepting_offers) throw error(409, 'This edition is not accepting offers');
+  if (acq.status !== 'active' || !['offers_open', 'buy_now'].includes(acq.listing_state)) {
+    throw error(409, 'This edition is no longer listed');
+  }
+  if (acq.releases?.status !== 'published'
+    || acq.releases?.visibility !== 'public'
+    || acq.releases?.withdrawn_at
+    || acq.releases?.resale_enabled === false) {
+    throw error(409, 'This edition is no longer available for resale');
+  }
   if (!SUPPORTED_CURRENCIES.includes(acq.currency)) throw error(400, `Offers in ${acq.currency} are not supported yet`);
 
   // Write under the caller's session so RLS binds offerer_id = auth.uid().

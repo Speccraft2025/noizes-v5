@@ -22,12 +22,22 @@ export async function POST({ request, locals }) {
   const sb = createClient(PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
   const { data: offer } = await sb
     .from('offers')
-    .select('id, status, acquisition_id, acquisitions ( owner_id )')
+    .select('id, status, acquisition_id, acquisitions ( owner_id, status, accepting_offers, listing_state, releases ( status, visibility, withdrawn_at, resale_enabled ) )')
     .eq('id', offerId)
     .maybeSingle();
   if (!offer) throw error(404, 'Offer not found');
   if (offer.acquisitions?.owner_id !== locals.user.id) throw error(403, 'You do not own this edition');
   if (offer.status !== 'active') throw error(409, 'Offer is no longer active');
+  const copy = offer.acquisitions;
+  if (copy.status !== 'active' || !copy.accepting_offers || !['offers_open', 'buy_now'].includes(copy.listing_state)) {
+    throw error(409, 'This listing is no longer active');
+  }
+  if (copy.releases?.status !== 'published'
+    || copy.releases?.visibility !== 'public'
+    || copy.releases?.withdrawn_at
+    || copy.releases?.resale_enabled === false) {
+    throw error(409, 'This edition is no longer available for resale');
+  }
 
   // The registry migration performs the ownership, active-listing and
   // competing-offer checks under one row-locking transaction. A conditional

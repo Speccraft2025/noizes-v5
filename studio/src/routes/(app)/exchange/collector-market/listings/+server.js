@@ -10,13 +10,14 @@ export async function GET() {
   const admin = getSupabaseServiceRoleClient();
   const { data, error } = await admin
     .from('acquisitions')
-    .select('id, release_id, edition_number, asking_price, currency, listed_at, listing_state, status, accepting_offers, releases!inner(id, artist_name, title, edition_type, edition_name, edition_size, cover_path, slug, artist_slug, visibility, status, withdrawn_at)')
+    .select('id, release_id, edition_number, asking_price, currency, listed_at, listing_state, status, accepting_offers, releases!inner(id, artist_name, title, edition_type, edition_name, edition_size, cover_path, slug, artist_slug, visibility, status, withdrawn_at, resale_enabled)')
     .eq('accepting_offers', true)
     .eq('status', 'active')
     .in('listing_state', ['offers_open', 'buy_now'])
     .eq('releases.status', 'published')
     .eq('releases.visibility', 'public')
     .is('releases.withdrawn_at', null)
+    .eq('releases.resale_enabled', true)
     .order('listed_at', { ascending: false, nullsFirst: false })
     .limit(48);
 

@@ -115,7 +115,7 @@ export async function load({ locals }) {
     .from('offers')
     .select('id, amount, currency, status, releases ( title, artist_name )')
     .eq('offerer_id', userId)
-    .in('status', ['active', 'accepted'])
+    .in('status', ['active', 'accepted', 'declined'])
     .order('updated_at', { ascending: false });
   const myOffers = (myOffersRaw ?? []).map((o) => ({
     id: o.id,

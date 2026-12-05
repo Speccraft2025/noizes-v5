@@ -95,7 +95,7 @@
     if (action === 'acquire') return acquire();
     if (action === 'download') return download();
     if (action === 'experience') return scrollToPreview();
-    if (action === 'offer') return goto('/exchange#secondary-market-heading');
+    if (action === 'offer') return goto('/exchange?market=open');
     if (action === 'manage') return goto('/studio');
   }
 

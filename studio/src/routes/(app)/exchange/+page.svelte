@@ -2,17 +2,11 @@
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
   import { onDestroy, onMount, tick } from 'svelte';
-  import { appreciationPressedState, setAppreciationOptimistically } from '#lib/domain/appreciation.js';
-  import { embeddedExperiencePath } from '#lib/domain/experience-preview.js';
 
   export let data;
 
   let searchValue = data.query ?? '';
-  let appreciated = {};
-  let feedback = {};
-  let pending = {};
   let artworkFailed = {};
-  let appreciationCounts = {};
   let drawerOpen = false;
   let marketLoading = false;
   let marketLoaded = false;
@@ -22,7 +16,6 @@
   let marketCloseButton;
   let handleButton;
   let searchTimer;
-  let feedbackTimers = {};
   let analyticsTimer;
   let impressionTimer;
   let analyticsQueue = [];
@@ -34,55 +27,8 @@
   let priorHeaderInert = false;
   let isNavigatingExchange = false;
   let navigationRequest = 0;
-  let coverAccents = {};
-  let activePreviewId = null;
-  let activePreviewFrame;
-  let previewCountdown = null;
-  let previewCountdownTimer;
-  let activeHoldItemId = null;
-  let holdSeconds = 0;
-  let holdProgress = 0;
-  let holdTimer;
-  let holdStartedAt = 0;
-  let holdPointerId = null;
-  let holdTriggered = false;
-  let suppressExploreClick = false;
-  const accentRequests = new Set();
   $: items = data.items ?? [];
   $: if (data.query !== undefined && data.query !== searchValue) searchValue = data.query ?? '';
-
-  $: if (data.items) {
-    const next = { ...appreciated };
-    for (const item of data.items) {
-      if (!(item.id in next)) next[item.id] = data.appreciatedReleaseIds?.includes(item.id) ?? false;
-    }
-    appreciated = next;
-  }
-
-  $: if (data.items) {
-    const next = { ...appreciationCounts };
-    for (const item of data.items) {
-      if (!(item.id in next)) next[item.id] = item.appreciation_count;
-    }
-    appreciationCounts = next;
-  }
-
-  // Keep reactive updates explicit for Svelte's legacy component mode.
-  function setAppreciated(id, value) {
-    appreciated = { ...appreciated, [id]: value };
-  }
-
-  function setFeedback(id, value) {
-    feedback = { ...feedback, [id]: value };
-  }
-
-  function setPending(id, value) {
-    pending = { ...pending, [id]: value };
-  }
-
-  function setCount(id, value) {
-    appreciationCounts = { ...appreciationCounts, [id]: value };
-  }
 
   function releaseGenres(item) {
     const values = [item?.genres, item?.genre].flatMap((value) => {
@@ -92,171 +38,9 @@
     return [...new Set(values.map((value) => String(value).trim()).filter(Boolean))].slice(0, 3);
   }
 
-  function sampleCoverAccent(item) {
-    if (!item?.cover_url || accentRequests.has(item.id)) return;
-    accentRequests.add(item.id);
-
-    // Sample a tiny copy of the uploaded cover. A missing storage CORS header
-    // only skips the accent; it never affects the artwork itself.
-    const image = new Image();
-    image.crossOrigin = 'anonymous';
-    image.onload = () => {
-      try {
-        const canvas = document.createElement('canvas');
-        canvas.width = 32;
-        canvas.height = 32;
-        const context = canvas.getContext('2d', { willReadFrequently: true });
-        if (!context) return;
-        context.drawImage(image, 0, 0, canvas.width, canvas.height);
-        const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
-        let bestColor = null;
-        let bestScore = -Infinity;
-        for (let index = 0; index < pixels.length; index += 16) {
-          const red = pixels[index];
-          const green = pixels[index + 1];
-          const blue = pixels[index + 2];
-          const maximum = Math.max(red, green, blue);
-          const minimum = Math.min(red, green, blue);
-          const lightness = (maximum + minimum) / 510;
-          const saturation = maximum === 0 ? 0 : (maximum - minimum) / maximum;
-          if (lightness < 0.12 || lightness > 0.84 || saturation < 0.24) continue;
-          const score = saturation - Math.abs(lightness - 0.48) * 0.38;
-          if (score > bestScore) {
-            bestScore = score;
-            bestColor = `rgb(${red} ${green} ${blue})`;
-          }
-        }
-        if (bestColor) coverAccents = { ...coverAccents, [item.id]: bestColor };
-      } catch {
-        // Some public storage hosts do not permit canvas sampling.
-      }
-    };
-    image.src = item.cover_url;
-  }
-
-  function togglePreview(item) {
-    if (activePreviewId === item.id) {
-      activePreviewId = null;
-      activePreviewFrame = null;
-      previewCountdown = null;
-      clearInterval(previewCountdownTimer);
-      previewCountdownTimer = undefined;
-      return;
-    }
-    if (!item.preview_available) {
-      flashFeedback(item.id, 'Experience preview is not available for this release yet.');
-      return;
-    }
-    activePreviewId = item.id;
-    activePreviewFrame = null;
-    previewCountdown = null;
-    clearInterval(previewCountdownTimer);
-    previewCountdownTimer = undefined;
-  }
-
-  function handleExperienceMessage(event) {
-    if (event.origin !== window.location.origin || event.source !== activePreviewFrame?.contentWindow) return;
-    if (event.data?.type !== 'noizes:preview:started') return;
-    clearInterval(previewCountdownTimer);
-    previewCountdown = 9;
-    previewCountdownTimer = setInterval(() => {
-      if (previewCountdown <= 0) {
-        clearInterval(previewCountdownTimer);
-        previewCountdownTimer = undefined;
-        return;
-      }
-      previewCountdown -= 1;
-    }, 1000);
-  }
-
-  function goToRelease(item) {
+  function recordReleaseOpen(item) {
     if (data.query) trackAnalytics('search_result_opened', item.id);
     trackAnalytics('release_explored', item.id);
-    void goto(`/drop/${item.artist_slug}/${item.slug}`);
-  }
-
-  function beginExploreHold(event, item) {
-    if (event.button !== undefined && event.button !== 0) return;
-    clearInterval(holdTimer);
-    activeHoldItemId = item.id;
-    holdStartedAt = performance.now();
-    holdPointerId = event.pointerId;
-    holdProgress = 0;
-    holdSeconds = 0;
-    holdTriggered = false;
-    holdTimer = setInterval(() => {
-      const elapsed = performance.now() - holdStartedAt;
-      holdProgress = Math.min(1, elapsed / 2000);
-      holdSeconds = Math.min(2, Math.floor(elapsed / 1000));
-      if (elapsed >= 2000 && !holdTriggered) {
-        holdTriggered = true;
-        suppressExploreClick = true;
-        goToRelease(item);
-      }
-    }, 40);
-  }
-
-  function finishExploreHold(event) {
-    if (holdPointerId !== null && event?.pointerId !== undefined && event.pointerId !== holdPointerId) return;
-    clearInterval(holdTimer);
-    holdTimer = undefined;
-    activeHoldItemId = null;
-    holdPointerId = null;
-    holdSeconds = 0;
-    holdProgress = 0;
-    if (holdTriggered) {
-      setTimeout(() => { suppressExploreClick = false; }, 350);
-    }
-    holdTriggered = false;
-  }
-
-  function handleExploreClick(item) {
-    if (suppressExploreClick) {
-      suppressExploreClick = false;
-      return;
-    }
-    togglePreview(item);
-  }
-
-  function flashFeedback(id, message, kind = 'success') {
-    setFeedback(id, { message, kind });
-    clearTimeout(feedbackTimers[id]);
-    feedbackTimers[id] = setTimeout(() => setFeedback(id, null), kind === 'error' ? 6000 : 2800);
-  }
-
-  async function appreciate(item) {
-    const previous = Boolean(appreciated[item.id]);
-    if (!data.signedIn) {
-      flashFeedback(item.id, 'Sign in to appreciate this release.', 'signin');
-      return;
-    }
-    if (pending[item.id]) return;
-
-    setPending(item.id, true);
-    const result = await setAppreciationOptimistically({
-      current: previous,
-      onState: (value) => setAppreciated(item.id, value),
-      send: async (desired) => {
-        const response = await fetch('/exchange/appreciations', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ release_id: item.id, appreciated: desired }),
-        });
-        const body = await response.json().catch(() => ({}));
-        if (response.status === 401) throw new Error('Sign in to appreciate this release.');
-        if (!response.ok) throw new Error(body.message || 'Appreciation could not be saved. Please try again.');
-        if (Number.isFinite(body.appreciation_count)) setCount(item.id, body.appreciation_count);
-        trackAnalytics(desired ? 'appreciation_added' : 'appreciation_removed', item.id);
-        flashFeedback(item.id, body.message || (desired ? 'Appreciation recorded' : 'Appreciation removed'));
-        return body.appreciated;
-      },
-    });
-
-    if (!result.ok) {
-      const message = result.error?.message || 'Appreciation could not be saved. Please try again.';
-      flashFeedback(item.id, message, message.toLowerCase().includes('sign in') ? 'signin' : 'error');
-    }
-    setPending(item.id, false);
   }
 
   function searchUrl(value, page = 1) {
@@ -306,11 +90,6 @@
 
   function currentPageUrl() {
     return new URL(window.location.href);
-  }
-
-  function getLoginUrl() {
-    const url = currentPageUrl();
-    return `/auth/login?next=${encodeURIComponent(url.pathname + url.search)}`;
   }
 
   function syncDrawerFromLocation() {
@@ -533,9 +312,6 @@
     clearTimeout(searchTimer);
     clearTimeout(analyticsTimer);
     clearTimeout(impressionTimer);
-    clearInterval(previewCountdownTimer);
-    clearInterval(holdTimer);
-    Object.values(feedbackTimers).forEach(clearTimeout);
     void flushAnalytics();
     void flushImpressions();
     if (typeof document !== 'undefined' && drawerOpen) {
@@ -554,9 +330,6 @@
 <svelte:window
   on:keydown={handleWindowKeydown}
   on:popstate={syncDrawerFromLocation}
-  on:pointerup={finishExploreHold}
-  on:pointercancel={finishExploreHold}
-  on:message={handleExperienceMessage}
 ></svelte:window>
 
 <main class="exchange-page" aria-hidden={drawerOpen ? 'true' : undefined} inert={drawerOpen}>
@@ -613,117 +386,50 @@
       {#if isNavigatingExchange}
         {#each [1, 2, 3] as skeleton}
           <div class="release-row skeleton-row" aria-hidden="true">
-            <div class="skeleton-vote"><i></i><b></b></div><div class="skeleton-art"></div>
-            <div class="skeleton-copy"><i></i><i></i><i></i><b></b></div><div class="skeleton-action"></div>
+            <div class="skeleton-copy"><i></i><i></i><b></b></div>
+            <div class="skeleton-art"></div>
           </div>
         {/each}
       {:else if items.length}
         {#each items as item (item.id)}
-          <article
-            class:preview-active={activePreviewId === item.id}
-            class="release-row"
-            style={`--card-accent: ${coverAccents[item.id] ?? '#d5bd32'};`}
+          {@const genres = releaseGenres(item)}
+          <a
+            class="release-row release-card"
+            href={`/drop/${item.artist_slug}/${item.slug}`}
             use:observeRelease={item.id}
+            on:click={() => recordReleaseOpen(item)}
           >
             {#if item.cover_url && !artworkFailed[item.id]}
-              <img class="object-backdrop" src={item.cover_url} alt="" aria-hidden="true" loading="lazy" decoding="async" />
+              <img class="object-backdrop" src={item.cover_url} alt="" loading="lazy" decoding="async" />
             {/if}
             <div class="object-shade" aria-hidden="true"></div>
 
-            {#if activePreviewId === item.id}
-              <iframe
-                bind:this={activePreviewFrame}
-                class="experience-preview-frame"
-                src={embeddedExperiencePath(item)}
-                title={`Nine second preview of ${item.title} by ${item.artist_name}`}
-                allow="autoplay"
-              ></iframe>
-            {/if}
-
-            <div class="release-copy release-overlay" aria-hidden={activePreviewId === item.id} inert={activePreviewId === item.id}>
-              <h2><a href={`/drop/${item.artist_slug}/${item.slug}`} on:click={() => { if (data.query) trackAnalytics('search_result_opened', item.id); trackAnalytics('release_explored', item.id); }}>{item.title}</a></h2>
+            <div class="release-copy">
+              <h2>{item.title}</h2>
               <p class="artist-name">{item.artist_name}</p>
               <p class="edition-summary">{item.edition_summary}</p>
-              <p class="description">{item.short_description}</p>
             </div>
 
-            {#if releaseGenres(item).length}
-              <div class="genre-list release-overlay" aria-label="Genres" aria-hidden={activePreviewId === item.id} inert={activePreviewId === item.id}>
-                {#each releaseGenres(item) as genre (genre)}<span>{genre}</span>{/each}
-              </div>
+            {#if genres.length}
+              <p class="genre-list"><span>{genres.join(' | ')}</span></p>
             {/if}
 
-            <div class="appreciation-column release-overlay" aria-hidden={activePreviewId === item.id} inert={activePreviewId === item.id}>
-              <button
-                class:appreciated={appreciated[item.id]}
-                class:pending={pending[item.id]}
-                class="appreciation-button"
-                type="button"
-                title="Appreciate this release"
-                aria-label={appreciated[item.id] ? 'Remove appreciation' : 'Appreciate this release'}
-                aria-describedby="appreciation-help"
-                aria-pressed={appreciationPressedState(appreciated[item.id])}
-                aria-busy={Boolean(pending[item.id])}
-                disabled={Boolean(pending[item.id])}
-                on:click={() => appreciate(item)}
-              >
-                <svg aria-hidden="true" viewBox="0 0 32 32">
-                  <path d="M16 3.5 18.9 13l9.6 3-9.6 2.9-2.9 9.6-3-9.6-9.5-2.9 9.5-3L16 3.5Z"></path>
-                  <path d="m25.2 3 .9 3.2 3.2.9-3.2.9-.9 3.2-.9-3.2-3.2-.9 3.2-.9.9-3.2Z"></path>
-                </svg>
-              </button>
-              {#if item.appreciation_count !== null}
-                <span class="appreciation-count" aria-hidden="true">{appreciationCounts[item.id] ?? item.appreciation_count}</span>
-                <span class="sr-only">{appreciationCounts[item.id] ?? item.appreciation_count} appreciations</span>
-                <span class="appreciation-label" aria-hidden="true">appreciations</span>
-              {:else}
-                <span class="count-unavailable">Count unavailable</span>
-              {/if}
-              {#if feedback[item.id]}
-                <p class:feedback-error={feedback[item.id].kind === 'error'} class="row-feedback" role="status">
-                  {#if feedback[item.id].kind === 'signin'}<a href={getLoginUrl()}>Sign in to appreciate</a>{:else}{feedback[item.id].message}{/if}
-                </p>
-              {/if}
-            </div>
-
-            <button
-              type="button"
-              class="preview-control"
-              class:holding={activeHoldItemId === item.id}
-              aria-label={activePreviewId === item.id ? `Stop the preview of ${item.title} and restore details` : `Preview ${item.title}; hold for two seconds to open the release`}
-              title={activePreviewId === item.id && previewCountdown !== null
-                ? `Restore details · preview loops in ${previewCountdown} seconds`
-                : item.preview_available ? 'Tap to preview · Hold for two seconds to open' : 'Preview unavailable · Hold for two seconds to open'}
-              aria-describedby={`explore-help-${item.id}`}
-              style={`--preview-progress: ${activePreviewId === item.id && previewCountdown !== null ? ((9 - previewCountdown) / 9) * 100 : 24}%; --hold-progress: ${activeHoldItemId === item.id ? holdProgress * 100 : 0}%;`}
-              on:pointerdown={(event) => beginExploreHold(event, item)}
-              on:click={() => handleExploreClick(item)}
-            >
-              <span class="preview-control-label">
-                {#if activeHoldItemId === item.id && holdSeconds > 0}{holdSeconds}{:else if activePreviewId === item.id}{previewCountdown ?? '…'}{:else}Explore{/if}
-              </span>
-            </button>
-            <span id={`explore-help-${item.id}`} class="sr-only">
-              {#if activePreviewId === item.id}Tap again to restore release details.{:else if item.preview_available}Tap Explore to preview for nine seconds. Press and hold for two seconds to open the full release.{:else}An experience preview is unavailable. Press and hold for two seconds to open the full release.{/if}
-            </span>
-
-            <a class="cover-link" href={`/drop/${item.artist_slug}/${item.slug}`} on:click={() => { if (data.query) trackAnalytics('search_result_opened', item.id); trackAnalytics('release_explored', item.id); }} aria-label={`Open ${item.title} by ${item.artist_name}`}>
+            <div class="cover-art">
               {#if item.cover_url && !artworkFailed[item.id]}
                 <img
                   src={item.cover_url}
-                  alt={`${item.title} cover art`}
+                  alt=""
                   width="300"
                   height="300"
                   loading="lazy"
                   decoding="async"
-                  on:load={() => sampleCoverAccent(item)}
                   on:error={() => { artworkFailed = { ...artworkFailed, [item.id]: true }; }}
                 />
               {:else}
                 <span class="art-placeholder" aria-hidden="true">NOIZES</span>
               {/if}
-            </a>
-          </article>
+            </div>
+          </a>
         {/each}
       {:else if data.query}
         <div class="empty-state">
@@ -838,7 +544,6 @@
   </div>
 </div>
 
-<span id="appreciation-help" class="sr-only">Appreciate this release. Activate again to remove your appreciation.</span>
 
 <style>
   .exchange-page {
@@ -954,12 +659,21 @@
     border-radius: 2px;
     background: #080a08;
     color: #f6f7fb;
-    --ring-color: var(--card-accent, #d5bd32);
   }
 
+  .release-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 21%) 24%;
+    gap: 2%;
+    min-height: 170px;
+    padding: 1.4% 1.5% 1.4% 8%;
+    text-decoration: none;
+  }
+
+  .release-card:hover { border-color: var(--border-hover); }
+
   .object-backdrop,
-  .object-shade,
-  .experience-preview-frame {
+  .object-shade {
     position: absolute;
     inset: 0;
     width: 100%;
@@ -970,168 +684,34 @@
     z-index: -2;
     object-fit: cover;
     object-position: center 74%;
-    opacity: 0.72;
-    filter: blur(10px) saturate(1.45) hue-rotate(-12deg) brightness(0.72);
-    transform: scale(1.16);
+    filter: blur(7px);
+    transform: scale(1.08);
   }
 
   .object-shade {
     z-index: -1;
-    background:
-      linear-gradient(90deg, rgba(6, 20, 0, 0.48) 0%, rgba(6, 18, 0, 0.48) 65%, rgba(2, 8, 0, 0.15) 100%),
-      linear-gradient(0deg, rgba(0, 0, 0, 0.34), transparent 42%);
-    pointer-events: none;
+    background: rgba(0, 0, 0, 0.76);
   }
 
-  .experience-preview-frame {
-    z-index: 2;
-    border: 0;
-    background: #030303;
-  }
-
-  .appreciation-column {
-    display: none;
-  }
-
-  .appreciation-button {
-    display: grid;
-    place-items: center;
-    width: 46px;
-    height: 42px;
-    border: 1px solid #6f2cff;
-    border-radius: 9px;
-    background: rgba(45, 13, 112, 0.28);
-    color: #b7caff;
-    cursor: pointer;
-    transition: background 160ms ease, border-color 160ms ease, color 160ms ease, transform 160ms ease;
-  }
-
-  .appreciation-button svg {
-    width: 24px;
-    height: 24px;
-    fill: none;
-    stroke: currentColor;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    stroke-width: 1.8;
-  }
-
-  .appreciation-button:hover:not(:disabled),
-  .appreciation-button:focus-visible {
-    background: rgba(78, 29, 172, 0.52);
-    border-color: #9a6aff;
-    color: #edf1ff;
-    transform: translateY(-1px);
-  }
-
-  .appreciation-button.appreciated {
-    background: rgba(91, 32, 226, 0.35);
-    border-color: #843cff;
-    color: #a475ff;
-  }
-
-  .appreciation-button.appreciated svg path:first-child {
-    fill: currentColor;
-  }
-
-  .appreciation-button.pending {
-    animation: appreciation-pulse 680ms ease-in-out infinite alternate;
-  }
-
-  .appreciation-button:disabled {
-    cursor: not-allowed;
-    opacity: 0.68;
-  }
-
-  .appreciation-count {
-    display: block;
-    margin-top: 5px;
-    color: #f4f5f9;
-    font-size: 1rem;
-    font-weight: 800;
-    line-height: 1;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .appreciation-label {
-    color: #cbd9ee;
-    font-size: 0.65rem;
-    line-height: 1.15;
-  }
-
-  .count-unavailable {
-    max-width: 64px;
-    margin-top: 5px;
-    color: #aab4c6;
-    font-size: 0.66rem;
-    line-height: 1.2;
-  }
-
-  .row-feedback {
-    position: absolute;
-    z-index: 1;
-    width: max-content;
-    max-width: 220px;
-    margin: 0;
-    padding: 6px 9px;
-    border: 1px solid rgba(129, 101, 218, 0.38);
-    border-radius: 7px;
-    background: #11101a;
-    color: #e3d9ff;
-    font-size: 0.7rem;
-    line-height: 1.35;
-    transform: translateY(49px);
-    text-align: left;
-  }
-
-  .row-feedback a {
-    color: #c7aaff;
-    text-decoration: underline;
-    text-underline-offset: 2px;
-  }
-
-  .row-feedback.feedback-error {
-    color: #ffd5d5;
-    border-color: rgba(239, 95, 122, 0.5);
-  }
-
-  .cover-link {
-    position: absolute;
-    z-index: 5;
-    display: block;
-    top: 50%;
-    right: 1.5%;
-    width: 22%;
+  .cover-art {
+    grid-column: 3;
+    grid-row: 1;
+    align-self: center;
+    width: 100%;
     aspect-ratio: 1;
     overflow: hidden;
     border: 1px solid rgba(230, 233, 236, 0.22);
-    border-radius: 4px;
+    border-radius: 5px;
     background: #090a08;
-    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.32);
-    transform: translateY(-50%);
   }
 
-  .cover-link img {
+  .cover-art img {
     display: block;
     width: 100%;
     height: 100%;
     object-fit: cover;
-    transition: transform 260ms ease;
   }
 
-  .cover-link:hover img { transform: scale(1.025); }
-
-  .release-overlay {
-    position: relative;
-    z-index: 3;
-    transition: opacity 180ms ease, visibility 180ms ease;
-  }
-
-  .preview-active .release-overlay {
-    opacity: 0;
-    pointer-events: none;
-    visibility: hidden;
-  }
 
   .art-placeholder, .market-art-placeholder {
     display: grid;
@@ -1146,185 +726,56 @@
   }
 
   .release-copy {
-    position: absolute;
-    z-index: 3;
-    inset: 0;
-    width: 100%;
-    height: 100%;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding-block: 2% 9%;
   }
 
   .release-copy h2 {
-    position: absolute;
-    top: 8.5%;
-    left: 8%;
-    max-width: 58%;
     margin: 0;
-    padding: 0.12em 0.3em 0.18em;
+    padding: 0.16em 0.4em 0.23em;
     background: #030303;
     color: #fff;
-    font-size: clamp(1.5rem, 3.35vw, 3rem);
+    font-size: clamp(1.5rem, 3.8vw, 3.4rem);
     font-weight: 820;
-    line-height: 0.98;
-    letter-spacing: -0.05em;
-    text-shadow: 0 2px 24px rgba(0, 0, 0, 0.58);
-    text-transform: capitalize;
+    line-height: 1;
+    letter-spacing: -0.04em;
+    overflow-wrap: anywhere;
   }
 
-  .release-copy h2 a {
-    color: inherit;
-    text-decoration: none;
-  }
-
-  .release-copy h2 a:hover {
-    color: #cbb8ff;
+  .artist-name,
+  .edition-summary,
+  .genre-list span {
+    padding: 3px 8px;
+    background: rgba(0, 0, 0, 0.62);
+    color: #d1d1c9;
+    overflow-wrap: anywhere;
   }
 
   .artist-name {
-    position: absolute;
-    top: 31%;
-    left: 8.5%;
-    width: fit-content;
-    max-width: 52%;
     margin: 0;
-    padding: 2px 8px 3px;
-    background: rgba(0, 0, 0, 0.62);
-    color: rgba(243, 243, 236, 0.72);
-    font-size: clamp(0.8rem, 1.4vw, 1.08rem);
+    font-size: clamp(0.82rem, 1.65vw, 1.35rem);
     line-height: 1.2;
-  }
-
-  .description {
-    position: absolute;
-    left: 6.2%;
-    bottom: 9%;
-    width: 54%;
-    max-width: 54%;
-    margin: 0;
-    padding-top: 0;
-    overflow: hidden;
-    color: rgba(232, 230, 222, 0.76);
-    font-family: Georgia, 'Times New Roman', serif;
-    font-size: clamp(1rem, 2.1vw, 1.8rem);
-    line-height: 1.2;
-    text-overflow: ellipsis;
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 1;
   }
 
   .edition-summary {
-    position: absolute;
-    top: 59%;
-    left: 8%;
-    display: inline-flex;
-    align-items: center;
-    width: fit-content;
-    max-width: 100%;
-    min-height: 27px;
-    margin: 0;
-    padding: 0 9px;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 2px;
-    background: rgba(0, 0, 0, 0.45);
-    color: rgba(243, 243, 236, 0.72);
-    font-size: 0.67rem;
-    line-height: 1.1;
+    margin: auto 0 0;
+    font-size: clamp(0.72rem, 1vw, 0.84rem);
   }
 
   .genre-list {
-    position: absolute;
-    z-index: 4;
-    top: 15%;
-    right: 24%;
-    display: flex;
-    gap: 5px;
-    max-width: 100%;
-    margin: 0;
-    flex-wrap: wrap;
-    justify-content: center;
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+    align-self: start;
+    margin: 13% 0 0;
+    font-size: clamp(0.72rem, 1.35vw, 1.1rem);
+    text-align: right;
   }
 
-  .genre-list span {
-    padding: 5px 7px;
-    background: rgba(0, 0, 0, 0.42);
-    color: rgba(243, 243, 236, 0.68);
-    font-size: 0.72rem;
-    line-height: 1;
-    white-space: nowrap;
-  }
-
-  .preview-control {
-    position: absolute;
-    z-index: 6;
-    display: grid;
-    top: 50%;
-    left: 50%;
-    width: 10%;
-    min-width: 88px;
-    max-width: 142px;
-    aspect-ratio: 1;
-    place-items: center;
-    border: 0;
-    border-radius: 50%;
-    padding: 7px;
-    background: conic-gradient(from 180deg, var(--ring-color) var(--preview-progress, 24%), rgba(244, 242, 235, 0.92) 0);
-    color: #fff;
-    cursor: pointer;
-    touch-action: none;
-    user-select: none;
-    transform: translate(-50%, -50%);
-    transition: transform 160ms ease, filter 160ms ease;
-  }
-
-  .preview-control::before {
-    position: absolute;
-    inset: 7px;
-    border: 1px solid rgba(255, 255, 255, 0.35);
-    border-radius: 50%;
-    background: #4c0cf5;
-    content: '';
-    transition: background 160ms ease;
-  }
-
-  .preview-control::after {
-    position: absolute;
-    z-index: 1;
-    inset: 0;
-    border-radius: inherit;
-    background: conic-gradient(from 180deg, var(--card-accent) var(--hold-progress, 0%), transparent 0);
-    content: '';
-    opacity: 0.9;
-    pointer-events: none;
-  }
-
-  .preview-control-label {
-    position: relative;
-    z-index: 2;
-    display: grid;
-    place-items: center;
-    width: 100%;
-    height: 100%;
-    border-radius: 50%;
-    font-size: clamp(0.85rem, 1.25vw, 1rem);
-    font-weight: 550;
-    letter-spacing: 0.01em;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .preview-control:hover { transform: translate(-50%, -50%) scale(1.045); filter: brightness(1.1); }
-  .preview-control:active, .preview-control.holding { transform: translate(-50%, -50%) scale(0.97); }
-  .preview-control.holding::before { background: color-mix(in srgb, var(--card-accent) 72%, #4c0cf5); }
-  .preview-control:focus-visible { outline: 2px solid #fff; outline-offset: 5px; }
-
-  .preview-active .preview-control::before {
-    background: rgba(9, 8, 15, 0.72);
-    backdrop-filter: blur(9px);
-  }
-
-  .preview-active .preview-control-label {
-    font-size: clamp(1.2rem, 2vw, 1.75rem);
-    font-weight: 700;
-  }
+  .genre-list span { display: inline-block; }
 
   .market-listing a svg {
     width: 20px;
@@ -1798,34 +1249,19 @@
     padding: 4%;
   }
 
-  .skeleton-vote,
   .skeleton-copy {
     display: grid;
     gap: 8px;
   }
 
-  .skeleton-vote { position: absolute; z-index: 1; top: 16px; left: 18px; justify-items: center; }
-
-  .skeleton-vote i,
   .skeleton-art,
   .skeleton-copy i,
-  .skeleton-copy b,
-  .skeleton-action {
+  .skeleton-copy b {
     display: block;
     border-radius: 7px;
     background: linear-gradient(90deg, #121a28 25%, #202b40 50%, #121a28 75%);
     background-size: 200% 100%;
     animation: shimmer 1.4s ease infinite;
-  }
-
-  .skeleton-vote i {
-    width: 54px;
-    height: 46px;
-  }
-
-  .skeleton-vote b {
-    width: 42px;
-    height: 13px;
   }
 
   .skeleton-art {
@@ -1855,24 +1291,10 @@
     height: 12px;
   }
 
-  .skeleton-copy i:nth-child(3) {
-    width: 68%;
-    height: 11px;
-  }
-
   .skeleton-copy b {
     width: 190px;
     max-width: 75%;
     height: 28px;
-  }
-
-  .skeleton-action {
-    grid-column: 2;
-    grid-row: 1;
-    width: clamp(108px, 10vw, 142px);
-    aspect-ratio: 1;
-    justify-self: center;
-    border-radius: 50%;
   }
 
   .sr-only {
@@ -1900,19 +1322,9 @@
     }
   }
 
-  @keyframes appreciation-pulse {
-    to {
-      color: #f0e7ff;
-      box-shadow: 0 0 18px rgba(123, 92, 240, 0.3);
-    }
-  }
-
   @media (max-width: 900px) {
     .exchange-heading { grid-template-columns: minmax(230px, .7fr) minmax(280px, 1fr) auto; gap: 22px; }
-    .release-row { min-height: 0; }
-    .preview-control { width: 11%; min-width: 80px; max-width: 120px; }
-    .skeleton-row { display: grid; grid-template-columns: minmax(0, 1fr) 16% 22%; min-height: 0; }
-    .skeleton-action { width: clamp(80px, 11vw, 120px); }
+
   }
 
   @media (max-width: 700px) {
@@ -1924,22 +1336,20 @@
     .search { height: 52px; }
     .search input { font-size: 0.87rem; }
     .release-list { padding-bottom: 68px; }
-    .release-row { aspect-ratio: 1.45 / 1; min-height: 0; }
-    .cover-link { top: 50%; right: 3%; width: 36%; max-width: none; border-radius: 4px; }
-    .release-copy h2 { top: 12%; left: 5%; max-width: 60%; font-size: clamp(1.2rem, 5.4vw, 2rem); }
-    .artist-name { top: 31%; left: 6%; max-width: 53%; margin: 0; font-size: clamp(0.7rem, 2.8vw, 0.94rem); }
-    .description { display: -webkit-box; left: 5%; bottom: 8%; width: 52%; max-width: 52%; font-size: clamp(0.72rem, 2.6vw, 1rem); }
-    .edition-summary { top: 54%; left: 5%; max-width: 52%; min-height: 22px; padding: 0 6px; font-size: clamp(0.5rem, 1.8vw, 0.68rem); }
-    .genre-list { top: 9%; right: 40%; max-width: 38%; justify-content: flex-end; }
-    .genre-list span { padding: 4px 5px; font-size: clamp(0.48rem, 1.8vw, 0.65rem); }
-    .preview-control { top: 50%; left: 50%; width: clamp(68px, 18vw, 90px); min-width: 0; max-width: none; padding: 6px; }
-    .preview-control-label { font-size: clamp(0.68rem, 2.5vw, 0.88rem); }
-    .preview-active .preview-control-label { font-size: 1.1rem; }
-    .skeleton-row { display: grid; grid-template-columns: minmax(0, 1fr) 16% 22%; aspect-ratio: 1.45 / 1; min-height: 0; }
-    .skeleton-art { grid-column: 3; max-width: none; }
-    .skeleton-copy { grid-column: 1; }
-    .skeleton-action { position: absolute; top: 50%; left: 50%; grid-column: auto; grid-row: auto; width: 18%; transform: translate(-50%, -50%); }
-    .row-feedback { max-width: 180px; font-size: 0.63rem; transform: translateY(43px); }
+    .release-row { aspect-ratio: auto; min-height: 150px; }
+    .release-card {
+      grid-template-columns: minmax(0, 1fr) 36%;
+      grid-template-rows: 1fr auto;
+      gap: 6px 12px;
+      padding: 14px;
+    }
+    .release-copy { gap: 4px; padding: 0; }
+    .release-copy h2 { font-size: clamp(1.15rem, 5vw, 2rem); }
+    .edition-summary { margin-top: 6px; }
+    .genre-list { grid-area: 2 / 1; justify-self: start; margin: 0; text-align: left; }
+    .cover-art { grid-area: 1 / 2 / 3; }
+    .skeleton-row { grid-template-columns: 1fr 36%; aspect-ratio: auto; }
+    .skeleton-art { grid-column: 2; }
     .market-handle { justify-self: start; margin-top: -5px; }
     .market-drawer { width: min(94vw, 460px); }
     .drawer-header { padding: calc(20px + env(safe-area-inset-top)) 18px 17px; }
@@ -1966,8 +1376,6 @@
 
   @media (max-width: 390px) {
     .exchange-page { padding-inline: 11px; }
-    .release-row { aspect-ratio: 1.35 / 1; }
-    .skeleton-row { aspect-ratio: 1.35 / 1; }
   }
 
   @media (prefers-reduced-motion: reduce) {

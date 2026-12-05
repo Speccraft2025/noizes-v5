@@ -200,7 +200,11 @@
   }
 
   .section-continue:disabled {
-    opacity: 0.35;
+    background: rgba(123, 92, 240, 0.14);
+    border: 1px solid rgba(123, 92, 240, 0.42);
+    color: #c9c0ef;
+    box-shadow: none;
+    opacity: 1;
     cursor: not-allowed;
   }
 

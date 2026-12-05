@@ -159,6 +159,7 @@
     font-weight: 600;
     cursor: pointer;
     padding: 6px 0;
+    white-space: nowrap;
     transition: color 0.2s;
   }
 
@@ -289,5 +290,7 @@
     }
 
     .studio-workspace { padding: 20px 16px 0; }
+
+    .studio-header-right { gap: 10px; }
   }
 </style>

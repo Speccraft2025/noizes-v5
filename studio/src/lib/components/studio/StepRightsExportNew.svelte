@@ -5,6 +5,7 @@
   import { onMount } from 'svelte';
   import { edition, extras, identity, releaseProject, rights, LICENSES } from '#lib/stores/package.js';
   import { orderedTracks, validateReleaseProject } from '#lib/domain/release.js';
+  import { resolveStudioBlockingIssues, studioIssueLocation, studioIssueMessage } from '#lib/domain/studio-validation.js';
   import { createCreditRecord, mergeFeaturedCreditRecords } from '#lib/domain/credit-records.js';
   import { currentSection, STEPS, markSectionState, nextSection, prevSection } from '#lib/stores/studio-nav.js';
   import { createEventDispatcher } from 'svelte';
@@ -40,6 +41,12 @@
   ];
   $: creditRecords = Array.isArray($rights.credit_records) ? $rights.credit_records : [];
   $: validation = validateReleaseProject({ ...$releaseProject, extras: $extras });
+  $: blockingIssues = resolveStudioBlockingIssues({
+    validation,
+    edition: $edition,
+    year: $identity.year,
+    project: $releaseProject,
+  });
 
   onMount(() => {
     releaseProject.update((p) => mergeFeaturedCreditRecords(p));
@@ -111,11 +118,6 @@
   function updateTrack(field, patch) { updateTrackRights({ [field]: { ...(trackRights[field] || {}), ...patch } }); }
   function setInheritance(inherit) {
     releaseProject.update((p) => ({ ...p, tracks: p.tracks.map((t) => t.track_id === selectedTrackId ? { ...t, inherit_release_rights: inherit } : t) }));
-  }
-
-  function issueMessage(issue) {
-    if (typeof issue === 'string') return issue;
-    return issue?.message || 'This requirement needs attention before compiling.';
   }
 
   function handleContinue() {
@@ -273,12 +275,23 @@
     subtext={sections[1].subtext}
     on:continue={handleContinue}
     on:back={handleBack}
-    continueDisabled={validation.errors.length > 0}
+    continueDisabled={blockingIssues.length > 0}
   >
-    {#if validation.errors.length}
-      <div class="validation-block validation-errors">
-        <p class="validation-block-title">Errors — must fix before compiling</p>
-        {#each validation.errors as err}<p class="validation-item">• {issueMessage(err)}</p>{/each}
+    {#if blockingIssues.length}
+      <div class="validation-block validation-errors" role="alert" aria-live="polite">
+        <p class="validation-block-title">{blockingIssues.length} {blockingIssues.length === 1 ? 'requirement' : 'requirements'} to fix before compiling</p>
+        <p class="validation-guidance">Each item shows the step to revisit.</p>
+        <ul class="validation-list">
+          {#each blockingIssues as issue}
+            <li class="validation-item">
+              <span class="validation-item-icon" aria-hidden="true">!</span>
+              <div class="validation-item-content">
+                <p class="validation-message">{studioIssueMessage(issue)}</p>
+                {#if studioIssueLocation(issue)}<span class="validation-location">{studioIssueLocation(issue)}</span>{/if}
+              </div>
+            </li>
+          {/each}
+        </ul>
       </div>
     {:else}
       <div class="validation-block validation-pass">
@@ -289,8 +302,18 @@
 
     {#if validation.warnings.length}
       <div class="validation-block validation-warnings">
-        <p class="validation-block-title">Warnings — optional improvements</p>
-        {#each validation.warnings as warn}<p class="validation-item">• {issueMessage(warn)}</p>{/each}
+        <p class="validation-block-title">{validation.warnings.length} optional {validation.warnings.length === 1 ? 'improvement' : 'improvements'}</p>
+        <ul class="validation-list">
+          {#each validation.warnings as warn}
+            <li class="validation-item">
+              <span class="validation-item-icon" aria-hidden="true">·</span>
+              <div class="validation-item-content">
+                <p class="validation-message">{studioIssueMessage(warn)}</p>
+                {#if studioIssueLocation(warn)}<span class="validation-location">{studioIssueLocation(warn)}</span>{/if}
+              </div>
+            </li>
+          {/each}
+        </ul>
       </div>
     {/if}
   </FocusedSection>
@@ -323,21 +346,21 @@
       </div>
       <div class="publish-summary-row">
         <span class="publish-label">Errors</span>
-        <span class="publish-value" class:publish-value-ok={!validation.errors.length} class:publish-value-err={validation.errors.length}>{validation.errors.length || 'None'}</span>
+        <span class="publish-value" class:publish-value-ok={!blockingIssues.length} class:publish-value-err={blockingIssues.length}>{blockingIssues.length || 'None'}</span>
       </div>
     </div>
 
     <button
       type="button"
       class="publish-btn"
-      disabled={validation.errors.length > 0}
+      disabled={blockingIssues.length > 0}
       on:click={handlePublish}
     >
       Compile & publish to Exchange
     </button>
 
-    {#if validation.errors.length}
-      <p class="publish-note">Fix all validation errors before publishing.</p>
+    {#if blockingIssues.length}
+      <p class="publish-note">Resolve every required item in Package review before publishing.</p>
     {/if}
 
     {#if exportOpen}
@@ -477,9 +500,17 @@
   .asset-declaration { display:flex; align-items:flex-start; gap:12px; padding:14px 16px; border-radius:12px; background:rgba(123,92,240,.08); border:1px solid rgba(123,92,240,.2); cursor:pointer; }
   .asset-declaration input { margin-top:2px; }
 
-  .validation-block { padding: 16px 20px; border-radius: 12px; }
+  .validation-block { padding: 18px 20px; border-radius: 16px; }
   .validation-block-title { font-size: 0.82rem; font-weight: 700; margin: 0 0 8px; }
-  .validation-item { font-size: 0.82rem; margin: 4px 0; }
+  .validation-guidance { margin: 0 0 14px; color: inherit; opacity: .82; font-size: .78rem; line-height: 1.45; }
+  .validation-list { display: flex; flex-direction: column; gap: 12px; list-style: none; margin: 0; padding: 0; }
+  .validation-item { display: flex; align-items: flex-start; gap: 10px; font-size: 0.84rem; margin: 0; line-height: 1.5; }
+  .validation-item-icon { display: grid; place-items: center; width: 20px; height: 20px; flex: 0 0 20px; border-radius: 50%; background: rgba(240,75,107,.12); font-size: .72rem; font-weight: 800; line-height: 1; }
+  .validation-item-content { min-width: 0; }
+  .validation-message { margin: 0; }
+  .validation-location { display: inline-flex; margin-top: 7px; padding: 3px 8px; border: 1px solid currentColor; border-radius: 999px; font-size: .68rem; font-weight: 700; line-height: 1.3; opacity: .85; }
+  .validation-pass .validation-item { display: block; }
+  .validation-warnings .validation-item-icon { background: rgba(255,200,100,.1); }
   .validation-errors { background: rgba(240,75,107,0.08); border: 1px solid rgba(240,75,107,0.2); color: #F08A9D; }
   .validation-errors .validation-block-title { color: #F08A9D; }
   .validation-pass { background: rgba(127,224,184,0.08); border: 1px solid rgba(127,224,184,0.2); color: #7FE0B8; }

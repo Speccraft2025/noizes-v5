@@ -28,6 +28,28 @@ export async function load({ params, locals }) {
     currency,
   }));
   const { owner_id, ...publicCopy } = copy;
+  let myOffer = null;
+  if (locals.user?.id) {
+    const { data: offer } = await admin
+      .from('offers')
+      .select('id, amount, currency, status, updated_at')
+      .eq('acquisition_id', copy.id)
+      .eq('offerer_id', locals.user.id)
+      .in('status', ['active', 'accepted', 'declined', 'superseded', 'expired', 'completed'])
+      .order('updated_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    myOffer = offer;
+  }
+
+  const isCurrentOwner = owner_id === locals.user?.id;
+  const canAcquireAcceptedOffer = Boolean(myOffer?.status === 'accepted'
+    && !isCurrentOwner
+    && copy.status === 'active'
+    && copy.releases?.status === 'published'
+    && copy.releases?.visibility === 'public'
+    && !copy.releases?.withdrawn_at
+    && copy.releases?.resale_enabled !== false);
 
   return {
     copy: {
@@ -37,7 +59,10 @@ export async function load({ params, locals }) {
         : null,
     },
     events,
+    myOffer,
     chainVerified: verification.valid,
+    isCurrentOwner,
+    canAcquireAcceptedOffer,
     canMakeOffer: Boolean(locals.user)
       && copy.status === 'active'
       && copy.accepting_offers

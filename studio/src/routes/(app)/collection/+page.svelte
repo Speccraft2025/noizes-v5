@@ -72,7 +72,7 @@
         body: JSON.stringify({ offer_id: offerId }),
       });
       if (!res.ok) throw new Error((await res.json()).message || 'Could not accept');
-      flash = 'Offer accepted. The buyer can now complete payment.';
+      flash = 'Offer accepted. The buyer has been notified and can acquire the copy now.';
       await refreshAll();
     } catch (e) { flash = e.message; } finally { busy = false; }
   }
@@ -278,15 +278,21 @@
         <div class="glass rounded-xl divide-y" style="border-color: var(--border-dim);">
           {#each myOffers as offer}
             <div class="flex items-center justify-between gap-3 px-5 py-3">
-              <span class="text-sm text-white">{offer.work}</span>
+              <a class="text-sm text-white hover:underline" href={`/exchange/copy/${offer.acquisition_id}`}>{offer.work}</a>
               <div class="flex items-center gap-3">
                 <span class="text-sm" style="color: var(--ink-muted);">{offer.currency} {Number(offer.amount).toLocaleString()}</span>
                 {#if offer.status === 'accepted'}
-                  <button class="btn-spectral py-1.5 px-4 text-xs rounded-full" disabled={busy} on:click={() => payOffer(offer.id)}>Complete purchase</button>
+                  <button class="btn-spectral py-1.5 px-4 text-xs rounded-full" disabled={busy} on:click={() => payOffer(offer.id)}>Acquire now</button>
+                {:else if offer.status === 'completed'}
+                  <span class="text-xs px-2 py-0.5 rounded-full" style="background: rgba(89,220,180,.12); color: #8ce8cc;">Acquired</span>
                 {:else if offer.status === 'declined'}
                   <span class="text-xs px-2 py-0.5 rounded-full" style="background: rgba(240,75,75,.12); color: #ffaaaa;">Declined</span>
+                {:else if offer.status === 'superseded'}
+                  <span class="text-xs px-2 py-0.5 rounded-full" style="background: rgba(255,255,255,0.05); color: var(--ink-muted);">Another offer accepted</span>
+                {:else if offer.status === 'expired'}
+                  <span class="text-xs px-2 py-0.5 rounded-full" style="background: rgba(255,255,255,0.05); color: var(--ink-muted);">Expired</span>
                 {:else}
-                  <span class="text-xs px-2 py-0.5 rounded-full" style="background: rgba(255,255,255,0.05); color: var(--ink-muted);">Pending</span>
+                  <span class="text-xs px-2 py-0.5 rounded-full" style="background: rgba(255,255,255,0.05); color: var(--ink-muted);">Offer submitted</span>
                   <button class="btn-ghost py-1.5 px-4 text-xs rounded-full" disabled={busy} on:click={() => withdrawOffer(offer.id)}>Withdraw</button>
                 {/if}
               </div>

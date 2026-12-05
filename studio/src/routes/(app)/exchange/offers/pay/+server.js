@@ -29,15 +29,25 @@ export async function POST({ request, locals, url }) {
   const sb = createClient(PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
   const { data: offer } = await sb
     .from('offers')
-    .select('id, status, amount, currency, offerer_id, acquisition_id, release_id, acquisitions ( owner_id )')
+    .select('id, status, amount, currency, offerer_id, acquisition_id, release_id, acquisitions ( owner_id, status, accepting_offers, listing_state, releases ( status, visibility, withdrawn_at, resale_enabled ) )')
     .eq('id', offerId)
     .maybeSingle();
   if (!offer) throw error(404, 'Offer not found');
   if (offer.offerer_id !== locals.user.id) throw error(403, 'This is not your offer');
   if (offer.status !== 'accepted') throw error(409, 'Offer has not been accepted');
 
-  const sellerId = offer.acquisitions?.owner_id;
+  const copy = offer.acquisitions;
+  const sellerId = copy?.owner_id;
   if (!sellerId || sellerId === locals.user.id) throw error(409, 'This edition is no longer available to you');
+  if (copy.status !== 'active') {
+    throw error(409, 'This copy is no longer available');
+  }
+  if (copy.releases?.status !== 'published'
+    || copy.releases?.visibility !== 'public'
+    || copy.releases?.withdrawn_at
+    || copy.releases?.resale_enabled === false) {
+    throw error(409, 'This edition is no longer available for resale');
+  }
   if (!SUPPORTED_CURRENCIES.includes(offer.currency)) throw error(400, `Payments in ${offer.currency} are not supported yet`);
 
   const amount = toSubunits(offer.amount, offer.currency);

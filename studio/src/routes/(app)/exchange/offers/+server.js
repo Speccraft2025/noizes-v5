@@ -46,6 +46,15 @@ export async function POST({ request, locals }) {
   // Re-offering updates the existing active bid (the partial unique index only
   // permits one active offer per offerer per edition).
   const sb = locals.supabase;
+  const { data: accepted } = await sb
+    .from('offers')
+    .select('id')
+    .eq('acquisition_id', acquisitionId)
+    .eq('offerer_id', locals.user.id)
+    .eq('status', 'accepted')
+    .maybeSingle();
+  if (accepted) throw error(409, 'Your offer was accepted. Acquire the copy from its page or Collection.');
+
   const { data: existing } = await sb
     .from('offers')
     .select('id')
@@ -55,19 +64,24 @@ export async function POST({ request, locals }) {
     .maybeSingle();
 
   if (existing) {
-    const { error: updErr } = await sb.from('offers').update({ amount }).eq('id', existing.id);
+    const { data: updated, error: updErr } = await sb
+      .from('offers')
+      .update({ amount })
+      .eq('id', existing.id)
+      .select('id, amount, currency, status')
+      .single();
     if (updErr) throw error(500, `Could not update offer: ${updErr.message}`);
+    return Response.json({ ok: true, offer: updated });
   } else {
-    const { error: insErr } = await sb.from('offers').insert({
+    const { data: created, error: insErr } = await sb.from('offers').insert({
       acquisition_id: acquisitionId,
       release_id: acq.release_id,
       offerer_id: locals.user.id,
       amount,
       currency: acq.currency,
       status: 'active',
-    });
+    }).select('id, amount, currency, status').single();
     if (insErr) throw error(500, `Could not place offer: ${insErr.message}`);
+    return Response.json({ ok: true, offer: created });
   }
-
-  return Response.json({ ok: true });
 }

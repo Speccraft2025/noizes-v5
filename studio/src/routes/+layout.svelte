@@ -7,12 +7,12 @@
   // auto-subscription crashes SSR; `$app/stores` was removed in SvelteKit 3.
   import { page } from '$app/state';
   export let data;
-  $: ({ session, user, profile } = data);
+  $: ({ session, user, profile, unreadNotifications } = data);
   $: embeddedExperience = page.url.pathname.startsWith('/experience/') && page.url.searchParams.get('embed') === '1';
 </script>
 
 {#if !embeddedExperience}
-  <SiteNavigation {user} {profile} />
+  <SiteNavigation {user} {profile} {unreadNotifications} />
 {/if}
 <RouteSplash />
 <slot />

@@ -38,7 +38,11 @@ export async function fulfillResale(sb, intent) {
 
   // Idempotency: if the buyer already owns it, a prior fulfillment won.
   if (acq.owner_id === intent.buyer_id) {
-    await sb.from('payment_intents').update({ status: 'succeeded' }).eq('reference', intent.reference);
+    const { error: intentError } = await sb
+      .from('payment_intents')
+      .update({ status: 'succeeded' })
+      .eq('reference', intent.reference);
+    if (intentError) throw new Error(`Could not complete resale payment intent: ${intentError.message}`);
     return { transferred: true };
   }
 
@@ -49,6 +53,7 @@ export async function fulfillResale(sb, intent) {
       toOwnerId: intent.buyer_id,
       price: intent.amount_subunits / 100,
       currency: intent.currency,
+      preserveOfferId: intent.offer_id,
     });
   } catch (e) {
     if (e instanceof TransferError && (e.code === 'not_owner' || e.code === 'not_found')) {
@@ -62,11 +67,11 @@ export async function fulfillResale(sb, intent) {
   }
 
   const split = royaltySplit(intent.amount_subunits / 100);
-  await sb.from('offers').update({ status: 'accepted' }).eq('id', intent.offer_id);
-  await sb
+  const { error: intentError } = await sb
     .from('payment_intents')
     .update({ status: 'succeeded', paystack_data: { royalty: split } })
     .eq('reference', intent.reference);
+  if (intentError) throw new Error(`Could not complete resale payment intent: ${intentError.message}`);
 
   console.log(`[resale] transferred ${intent.acquisition_id} → ${intent.buyer_id}; artist royalty ${split.artist} ${intent.currency} (manual payout)`);
   return { transferred: true };

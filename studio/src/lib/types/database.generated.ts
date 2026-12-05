@@ -1,4 +1,4 @@
-// Generated from the Noizesv5 Supabase schema on 2026-10-24. Do not edit by hand.
+// Generated from the Noizesv5 Supabase schema on 2026-12-05. Do not edit by hand.
 export type Json =
   | string
   | number
@@ -11,7 +11,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.15"
+    PostgrestVersion: "14.18"
   }
   public: {
     Tables: {
@@ -38,6 +38,7 @@ export type Database = {
           status: string
           transferred_from_acquisition_id: string | null
         }
+        ComputedFields: never
         Insert: {
           accepting_offers?: boolean
           acquired_at?: string | null
@@ -123,12 +124,13 @@ export type Database = {
           sha256: string | null
           size_bytes: number
           storage_path: string | null
-          technical: Json
+          technical: NonNullable<Json>
           title: string | null
           track_id: string | null
           updated_at: string
           version_id: string | null
         }
+        ComputedFields: never
         Insert: {
           asset_type?: string
           bit_depth?: number
@@ -145,7 +147,7 @@ export type Database = {
           sha256?: string | null
           size_bytes?: number
           storage_path?: string | null
-          technical?: Json
+          technical?: NonNullable<Json>
           title?: string | null
           track_id?: string | null
           updated_at?: string
@@ -167,7 +169,7 @@ export type Database = {
           sha256?: string | null
           size_bytes?: number
           storage_path?: string | null
-          technical?: Json
+          technical?: NonNullable<Json>
           title?: string | null
           track_id?: string | null
           updated_at?: string
@@ -209,6 +211,7 @@ export type Database = {
           track_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -260,6 +263,7 @@ export type Database = {
           video_id: string
           watch_url: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           download_url?: string | null
@@ -318,7 +322,9 @@ export type Database = {
           status: string
           updated_at: string | null
           upfront_fee: number
+          bu_deal_to_json: Json | null
         }
+        ComputedFields: "bu_deal_to_json"
         Insert: {
           artist_name: string
           artist_signed_at?: string
@@ -371,6 +377,7 @@ export type Database = {
           status: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           acquisition_id: string
           author_id: string
@@ -413,6 +420,7 @@ export type Database = {
           private_key_encrypted: string
           public_key: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id: string
@@ -442,6 +450,7 @@ export type Database = {
           event: string
           release_id: string
         }
+        ComputedFields: never
         Insert: {
           count?: number
           day?: string
@@ -473,6 +482,7 @@ export type Database = {
           release_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           event: string
           event_count?: number
@@ -506,6 +516,7 @@ export type Database = {
           visitor_hash: string
           window_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           release_id: string
@@ -536,6 +547,7 @@ export type Database = {
           updated_at: string
           window_id: string
         }
+        ComputedFields: never
         Insert: {
           catalogue_version: string
           created_at?: string
@@ -559,6 +571,7 @@ export type Database = {
           invited_by: string | null
           role: string
         }
+        ComputedFields: never
         Insert: {
           email: string
           invited_at?: string | null
@@ -590,18 +603,19 @@ export type Database = {
           id_document_path: string | null
           id_number: string
           id_type: string
-          music_links: Json
-          request_type: string
+          music_links: NonNullable<Json>
           reject_reason: string | null
+          request_type: string
           reviewed_at: string | null
           reviewer_id: string | null
           selfie_path: string | null
-          social_links: Json
+          social_links: NonNullable<Json>
           status: string
           submitted_at: string | null
           user_id: string
           years_active: string | null
         }
+        ComputedFields: never
         Insert: {
           artist_name?: string | null
           country: string
@@ -610,13 +624,13 @@ export type Database = {
           id_document_path?: string | null
           id_number: string
           id_type: string
-          music_links?: Json
-          request_type?: string
+          music_links?: NonNullable<Json>
           reject_reason?: string | null
+          request_type?: string
           reviewed_at?: string | null
           reviewer_id?: string | null
           selfie_path?: string | null
-          social_links?: Json
+          social_links?: NonNullable<Json>
           status?: string
           submitted_at?: string | null
           user_id: string
@@ -630,13 +644,13 @@ export type Database = {
           id_document_path?: string | null
           id_number?: string
           id_type?: string
-          music_links?: Json
-          request_type?: string
+          music_links?: NonNullable<Json>
           reject_reason?: string | null
+          request_type?: string
           reviewed_at?: string | null
           reviewer_id?: string | null
           selfie_path?: string | null
-          social_links?: Json
+          social_links?: NonNullable<Json>
           status?: string
           submitted_at?: string | null
           user_id?: string
@@ -659,6 +673,52 @@ export type Database = {
           },
         ]
       }
+      notifications: {
+        Row: {
+          actor_id: string | null
+          body: string
+          created_at: string
+          dedupe_key: string
+          entity_id: string
+          entity_type: string
+          href: string
+          id: string
+          read_at: string | null
+          recipient_id: string
+          title: string
+          type: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id?: string | null
+          body: string
+          created_at?: string
+          dedupe_key: string
+          entity_id: string
+          entity_type: string
+          href: string
+          id?: string
+          read_at?: string | null
+          recipient_id: string
+          title: string
+          type: string
+        }
+        Update: {
+          actor_id?: string | null
+          body?: string
+          created_at?: string
+          dedupe_key?: string
+          entity_id?: string
+          entity_type?: string
+          href?: string
+          id?: string
+          read_at?: string | null
+          recipient_id?: string
+          title?: string
+          type?: string
+        }
+        Relationships: []
+      }
       offers: {
         Row: {
           acquisition_id: string
@@ -671,6 +731,7 @@ export type Database = {
           status: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           acquisition_id: string
           amount: number
@@ -734,6 +795,7 @@ export type Database = {
           status: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           acquisition_id?: string | null
           amount_subunits: number
@@ -825,13 +887,14 @@ export type Database = {
           kyc_status: string
           kyc_submitted_at: string | null
           location: string | null
-          social_links: Json
-          music_links: Json
+          music_links: NonNullable<Json>
           password_set: boolean
           role: string
           signing_public_key: string | null
+          social_links: NonNullable<Json>
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           bio?: string | null
@@ -852,11 +915,11 @@ export type Database = {
           kyc_status?: string
           kyc_submitted_at?: string | null
           location?: string | null
-          social_links?: Json
-          music_links?: Json
+          music_links?: NonNullable<Json>
           password_set?: boolean
           role?: string
           signing_public_key?: string | null
+          social_links?: NonNullable<Json>
           updated_at?: string | null
         }
         Update: {
@@ -879,11 +942,11 @@ export type Database = {
           kyc_status?: string
           kyc_submitted_at?: string | null
           location?: string | null
-          social_links?: Json
-          music_links?: Json
+          music_links?: NonNullable<Json>
           password_set?: boolean
           role?: string
           signing_public_key?: string | null
+          social_links?: NonNullable<Json>
           updated_at?: string | null
         }
         Relationships: [
@@ -918,6 +981,7 @@ export type Database = {
           supersedes_event_id: string | null
           to_owner_id: string | null
         }
+        ComputedFields: never
         Insert: {
           acquisition_id?: string | null
           content_hash: string
@@ -1005,6 +1069,7 @@ export type Database = {
           private_key_encrypted: string
           public_key: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: number
@@ -1027,6 +1092,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           appreciated?: boolean
           created_at?: string
@@ -1053,7 +1119,7 @@ export type Database = {
       }
       release_authenticity: {
         Row: {
-          certificate: Json
+          certificate: NonNullable<Json>
           content_hash: string
           created_at: string | null
           id: string
@@ -1066,8 +1132,9 @@ export type Database = {
           verification_status: string
           verified_at: string | null
         }
+        ComputedFields: never
         Insert: {
-          certificate?: Json
+          certificate?: NonNullable<Json>
           content_hash: string
           created_at?: string | null
           id?: string
@@ -1081,7 +1148,7 @@ export type Database = {
           verified_at?: string | null
         }
         Update: {
-          certificate?: Json
+          certificate?: NonNullable<Json>
           content_hash?: string
           created_at?: string | null
           id?: string
@@ -1122,6 +1189,7 @@ export type Database = {
           release_id: string
           url: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           enabled?: boolean
@@ -1156,12 +1224,12 @@ export type Database = {
         Row: {
           created_at: string | null
           experience_entry: string
-          experience_summary: Json
+          experience_summary: NonNullable<Json>
           file_size: number
           filename: string | null
           id: string
           manifest_hash: string | null
-          manifest_json: Json
+          manifest_json: NonNullable<Json>
           package_hash: string | null
           package_version: string | null
           release_id: string
@@ -1170,15 +1238,16 @@ export type Database = {
           validation_status: string
           version: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           experience_entry?: string
-          experience_summary?: Json
+          experience_summary?: NonNullable<Json>
           file_size?: number
           filename?: string | null
           id?: string
           manifest_hash?: string | null
-          manifest_json?: Json
+          manifest_json?: NonNullable<Json>
           package_hash?: string | null
           package_version?: string | null
           release_id: string
@@ -1190,12 +1259,12 @@ export type Database = {
         Update: {
           created_at?: string | null
           experience_entry?: string
-          experience_summary?: Json
+          experience_summary?: NonNullable<Json>
           file_size?: number
           filename?: string | null
           id?: string
           manifest_hash?: string | null
-          manifest_json?: Json
+          manifest_json?: NonNullable<Json>
           package_hash?: string | null
           package_version?: string | null
           release_id?: string
@@ -1222,6 +1291,7 @@ export type Database = {
           release_id: string
           slug: string
         }
+        ComputedFields: never
         Insert: {
           artist_slug: string
           created_at?: string | null
@@ -1289,7 +1359,7 @@ export type Database = {
           published_at: string | null
           recording_date: string | null
           release_date: string | null
-          release_metadata: Json
+          release_metadata: NonNullable<Json>
           release_type: string
           resale_artist_bps: number
           resale_enabled: boolean
@@ -1309,6 +1379,7 @@ export type Database = {
           withdrawn_at: string | null
           year: string | null
         }
+        ComputedFields: never
         Insert: {
           acquired_count?: number
           allow_public_download?: boolean
@@ -1351,7 +1422,7 @@ export type Database = {
           published_at?: string | null
           recording_date?: string | null
           release_date?: string | null
-          release_metadata?: Json
+          release_metadata?: NonNullable<Json>
           release_type?: string
           resale_artist_bps?: number
           resale_enabled?: boolean
@@ -1413,7 +1484,7 @@ export type Database = {
           published_at?: string | null
           recording_date?: string | null
           release_date?: string | null
-          release_metadata?: Json
+          release_metadata?: NonNullable<Json>
           release_type?: string
           resale_artist_bps?: number
           resale_enabled?: boolean
@@ -1448,6 +1519,7 @@ export type Database = {
           applied_at: string
           filename: string
         }
+        ComputedFields: never
         Insert: {
           applied_at?: string
           filename: string
@@ -1465,7 +1537,7 @@ export type Database = {
           artwork_ref: string | null
           bonus: boolean
           created_at: string
-          credits: Json
+          credits: NonNullable<Json>
           credits_ref: string | null
           description: string | null
           disc_number: number
@@ -1477,7 +1549,7 @@ export type Database = {
           inherit_release_credits: boolean
           inherit_release_rights: boolean
           isrc: string | null
-          lyrics: Json
+          lyrics: NonNullable<Json>
           lyrics_ref: string | null
           position: number
           primary_artist: string
@@ -1488,23 +1560,24 @@ export type Database = {
           recording_location: string | null
           release_date: string | null
           release_id: string
-          rights: Json
+          rights: NonNullable<Json>
           rights_ref: string | null
           source_release: string | null
           subtitle: string | null
           title: string
-          track_metadata: Json
+          track_metadata: NonNullable<Json>
           track_number: number
           updated_at: string
           writers: string[]
         }
+        ComputedFields: never
         Insert: {
           appears_in_archive?: boolean
           appears_in_journey?: boolean
           artwork_ref?: string | null
           bonus?: boolean
           created_at?: string
-          credits?: Json
+          credits?: NonNullable<Json>
           credits_ref?: string | null
           description?: string | null
           disc_number?: number
@@ -1516,7 +1589,7 @@ export type Database = {
           inherit_release_credits?: boolean
           inherit_release_rights?: boolean
           isrc?: string | null
-          lyrics?: Json
+          lyrics?: NonNullable<Json>
           lyrics_ref?: string | null
           position?: number
           primary_artist?: string
@@ -1527,12 +1600,12 @@ export type Database = {
           recording_location?: string | null
           release_date?: string | null
           release_id: string
-          rights?: Json
+          rights?: NonNullable<Json>
           rights_ref?: string | null
           source_release?: string | null
           subtitle?: string | null
           title?: string
-          track_metadata?: Json
+          track_metadata?: NonNullable<Json>
           track_number?: number
           updated_at?: string
           writers?: string[]
@@ -1543,7 +1616,7 @@ export type Database = {
           artwork_ref?: string | null
           bonus?: boolean
           created_at?: string
-          credits?: Json
+          credits?: NonNullable<Json>
           credits_ref?: string | null
           description?: string | null
           disc_number?: number
@@ -1555,7 +1628,7 @@ export type Database = {
           inherit_release_credits?: boolean
           inherit_release_rights?: boolean
           isrc?: string | null
-          lyrics?: Json
+          lyrics?: NonNullable<Json>
           lyrics_ref?: string | null
           position?: number
           primary_artist?: string
@@ -1566,12 +1639,12 @@ export type Database = {
           recording_location?: string | null
           release_date?: string | null
           release_id?: string
-          rights?: Json
+          rights?: NonNullable<Json>
           rights_ref?: string | null
           source_release?: string | null
           subtitle?: string | null
           title?: string
-          track_metadata?: Json
+          track_metadata?: NonNullable<Json>
           track_number?: number
           updated_at?: string
           writers?: string[]
@@ -1594,6 +1667,7 @@ export type Database = {
           role: string | null
           source: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           email: string
@@ -1616,6 +1690,7 @@ export type Database = {
           email: string
           id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -1672,7 +1747,12 @@ export type Database = {
         Returns: Json
       }
       bu_deal_to_json: {
-        Args: { d: Database["public"]["Tables"]["beat_deals"]["Row"] }
+        Args: {
+          d: Omit<
+            Database["public"]["Tables"]["beat_deals"]["Row"],
+            Database["public"]["Tables"]["beat_deals"]["ComputedFields"]
+          >
+        }
         Returns: Json
       }
       bu_decline_deal: {

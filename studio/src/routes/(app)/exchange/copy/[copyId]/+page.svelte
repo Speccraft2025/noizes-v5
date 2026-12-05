@@ -2,7 +2,8 @@
   import { tick } from 'svelte';
 
   export let data;
-  const { copy, events, chainVerified, canMakeOffer } = data;
+  const { copy, events, chainVerified, canMakeOffer, canAcquireAcceptedOffer, isCurrentOwner } = data;
+  let myOffer = data.myOffer;
   const release = copy.releases;
   const serial = release?.edition_size
     ? `${String(copy.edition_number ?? 1).padStart(2, '0')}/${release.edition_size}`
@@ -46,6 +47,8 @@
   let offerSubmitted = false;
   let offerMessage = '';
   let offerError = false;
+  let acquireBusy = false;
+  let acquireMessage = '';
   let closeOfferButton;
   let openOfferButton;
   let offerDialog;
@@ -112,13 +115,33 @@
       });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(body.message || 'Your offer could not be sent. Try again.');
+      myOffer = body.offer ?? { id: null, amount, currency: copy.currency, status: 'active' };
       offerSubmitted = true;
-      offerMessage = 'Offer sent. The current custodian can accept or decline it from Collection.';
+      offerMessage = 'Offer submitted. We’ll notify your account when the custodian responds.';
     } catch (error) {
       offerError = true;
       offerMessage = error.message || 'Your offer could not be sent. Try again.';
     } finally {
       offerBusy = false;
+    }
+  }
+
+  async function acquireAcceptedOffer() {
+    if (!myOffer?.id) return;
+    acquireBusy = true;
+    acquireMessage = '';
+    try {
+      const response = await fetch('/exchange/offers/pay', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ offer_id: myOffer.id }),
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(body.message || 'Checkout could not be started. Try again.');
+      window.location.href = body.authorization_url;
+    } catch (error) {
+      acquireMessage = error.message || 'Checkout could not be started. Try again.';
+      acquireBusy = false;
     }
   }
 </script>
@@ -188,12 +211,41 @@
       <p class="price">{money(referencePrice, copy.currency)}</p>
       <p class="price-label">{referencePriceLabel}</p>
       <p class="split">Seller 85% · Artist 10% · Noizes 5%</p>
-      {#if canMakeOffer}
+      {#if myOffer?.status === 'active'}
+        <div class="offer-state" role="status">
+          <strong>Offer submitted</strong>
+          <p>Your {myOffer.currency} {Number(myOffer.amount).toLocaleString()} offer is with the custodian. We’ll notify your account when they respond.</p>
+          <a href="/collection">Manage offer in Collection →</a>
+        </div>
+      {:else if myOffer?.status === 'accepted' && canAcquireAcceptedOffer}
+        <div class="offer-state accepted" role="status">
+          <strong>Offer accepted</strong>
+          <p>Complete payment to acquire this copy for {money(myOffer.amount, myOffer.currency)}.</p>
+          <button class="buy" type="button" disabled={acquireBusy} on:click={acquireAcceptedOffer}>
+            {acquireBusy ? 'Opening checkout…' : 'Acquire now'} <span aria-hidden="true">→</span>
+          </button>
+          {#if acquireMessage}<p class="offer-message error-message" role="status">{acquireMessage}</p>{/if}
+        </div>
+      {:else if myOffer?.status === 'accepted'}
+        <p class="fine" role="status">Your offer was accepted, but this copy is no longer available to acquire. Contact support if you have already paid.</p>
+      {:else if ['declined', 'superseded', 'expired'].includes(myOffer?.status)}
+        <div class="offer-state" role="status">
+          <strong>{myOffer.status === 'declined' ? 'Offer declined' : myOffer.status === 'superseded' ? 'Another offer was accepted' : 'Offer expired'}</strong>
+          <p>{myOffer.status === 'declined' ? 'The custodian declined this offer.' : myOffer.status === 'superseded' ? 'This offer is no longer active.' : 'The copy changed custodians before this offer was accepted.'}</p>
+          {#if canMakeOffer}<button class="buy" type="button" on:click={openOffer}>Make another offer <span aria-hidden="true">→</span></button>{/if}
+        </div>
+      {:else if canMakeOffer}
         <button bind:this={openOfferButton} class="buy" type="button" on:click={openOffer}>Make offer <span aria-hidden="true">→</span></button>
-      {:else if copy.accepting_offers}
+      {:else if isCurrentOwner}
         <p class="fine">You currently hold this copy.</p>
+      {:else if copy.accepting_offers}
+        <a class="buy" href="/auth/login">Sign in to make an offer <span aria-hidden="true">→</span></a>
       {/if}
-      <p class="fine">Offers are non-binding. The custodian can accept or decline; payment starts only after acceptance.</p>
+      {#if myOffer?.status === 'accepted'}
+        <p class="fine">Custody changes only after payment is confirmed.</p>
+      {:else}
+        <p class="fine">Offers are non-binding. The custodian can accept or decline; payment starts only after acceptance.</p>
+      {/if}
     </aside>
   </div>
 </main>
@@ -272,6 +324,13 @@
   .split { color: #bdb5c9; font-size: .82rem; }
   .buy, .submit-offer { display: block; border: 0; cursor: pointer; background: #6d3df2; color: #fff; padding: 13px; text-align: center; border-radius: 9px; text-decoration: none; font-weight: 800; margin: 20px 0; width: 100%; font: inherit; }
   .buy:hover, .submit-offer:hover { background: #8058f8; }
+  .offer-state { margin: 18px 0; padding: 15px; border: 1px solid #423568; border-radius: 11px; background: rgba(123, 92, 240, .08); }
+  .offer-state.accepted { border-color: rgba(109, 232, 206, .38); background: rgba(61, 168, 143, .08); }
+  .offer-state > strong { display: block; color: #fff; font-size: .95rem; }
+  .offer-state > p { margin: 7px 0 0; color: #c4bdcf; font-size: .84rem; line-height: 1.5; }
+  .offer-state > a { display: inline-block; margin-top: 12px; color: #c4b2ff; font-size: .82rem; font-weight: 700; text-decoration: none; }
+  .offer-state > a:hover { color: #fff; }
+  .offer-state .buy { margin: 14px 0 0; }
   .fine { border-top: 1px solid #342f41; padding-top: 15px; color: #aaa2b9; font-size: .8rem; line-height: 1.45; }
   .modal-backdrop { position: fixed; z-index: 40; inset: 0; background: rgba(0, 0, 0, .76); border: 0; width: 100%; height: 100%; cursor: default; }
   .offer-dialog { position: fixed; z-index: 41; inset: 50% auto auto 50%; transform: translate(-50%, -50%); width: min(480px, calc(100vw - 30px)); max-height: min(90vh, 720px); overflow: auto; padding: 26px; border: 1px solid #493579; border-radius: 16px; background: #111018; box-shadow: 0 24px 90px rgba(0, 0, 0, .6); color: #fff; }

@@ -36,6 +36,7 @@ export async function transferCustody(sb, {
   toOwnerId,
   price = null,
   currency = null,
+  preserveOfferId = null,
 }) {
   const { data: acq, error: acqErr } = await sb
     .from('acquisitions')
@@ -69,6 +70,10 @@ export async function transferCustody(sb, {
       owner_id: toOwnerId,
       previous_owner_id: fromOwnerId,
       transferred_from_acquisition_id: acquisitionId,
+      accepting_offers: false,
+      listing_state: 'not_listed',
+      asking_price: null,
+      listed_at: null,
     })
     .eq('id', acquisitionId)
     .eq('owner_id', fromOwnerId)
@@ -97,11 +102,13 @@ export async function transferCustody(sb, {
   }
 
   // Any offers on this edition are stale now — the owner changed. Expire them.
-  await sb
+  let staleOffersQuery = sb
     .from('offers')
     .update({ status: 'expired' })
     .eq('acquisition_id', acquisitionId)
-    .eq('status', 'active');
+    .in('status', ['active', 'accepted']);
+  if (preserveOfferId) staleOffersQuery = staleOffersQuery.neq('id', preserveOfferId);
+  await staleOffersQuery;
 
   return { acquisition: updated, event };
 }

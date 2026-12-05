@@ -113,12 +113,13 @@ export async function load({ locals }) {
   // Offers the user has made elsewhere, so they can pay when accepted / withdraw.
   const { data: myOffersRaw } = await sb
     .from('offers')
-    .select('id, amount, currency, status, releases ( title, artist_name )')
+    .select('id, acquisition_id, amount, currency, status, releases ( title, artist_name )')
     .eq('offerer_id', userId)
-    .in('status', ['active', 'accepted', 'declined'])
+    .in('status', ['active', 'accepted', 'declined', 'superseded', 'expired', 'completed'])
     .order('updated_at', { ascending: false });
   const myOffers = (myOffersRaw ?? []).map((o) => ({
     id: o.id,
+    acquisition_id: o.acquisition_id,
     amount: o.amount,
     currency: o.currency,
     status: o.status,

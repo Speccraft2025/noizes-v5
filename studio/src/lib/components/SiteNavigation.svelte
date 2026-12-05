@@ -1,12 +1,20 @@
 <script>
+  import { onMount } from 'svelte';
   import { afterNavigate } from '$app/navigation';
   import { page } from '$app/state';
 
   export let user = null;
   export let profile = null;
+  export let unreadNotifications = 0;
 
   let menuOpen = false;
   let menuToggle;
+  let notificationCount = unreadNotifications;
+  let lastServerCount = unreadNotifications;
+  $: if (unreadNotifications !== lastServerCount) {
+    lastServerCount = unreadNotifications;
+    notificationCount = unreadNotifications;
+  }
   $: isCreator = profile?.role === 'creator';
   $: isAdmin = profile?.is_admin === true;
   $: visibleItems = navItems.filter((item) => (!item.creatorOnly || isCreator) && (!item.signedInOnly || Boolean(user)));
@@ -17,10 +25,37 @@
     { label: 'Collection', href: '/collection', icon: '◉', signedInOnly: true },
     { label: 'Open .nz', href: '/open', icon: '⬟' },
     { label: 'Account', href: '/settings', icon: '⚙', signedInOnly: true },
+    { label: 'Notifications', href: '/notifications', icon: '◉', signedInOnly: true, notifications: true },
   ];
 
   afterNavigate(() => {
     menuOpen = false;
+  });
+
+  onMount(() => {
+    if (!user) return;
+    let active = true;
+
+    async function refreshNotificationCount() {
+      try {
+        const response = await fetch('/notifications/unread-count');
+        if (!response.ok) return;
+        const result = await response.json();
+        if (active && Number.isFinite(result.count)) notificationCount = result.count;
+      } catch {
+        // Keep the last known badge count when a background refresh fails.
+      }
+    }
+
+    refreshNotificationCount();
+    const timer = setInterval(refreshNotificationCount, 30000);
+    const onFocus = () => refreshNotificationCount();
+    window.addEventListener('focus', onFocus);
+    return () => {
+      active = false;
+      clearInterval(timer);
+      window.removeEventListener('focus', onFocus);
+    };
   });
 
   function isActive(href) {
@@ -46,6 +81,9 @@
       {#each visibleItems as item}
         <a href={item.href} class:active={isActive(item.href)} aria-current={isActive(item.href) ? 'page' : undefined}>
           <span aria-hidden="true">{item.icon}</span>{item.label}
+          {#if item.notifications && notificationCount > 0}
+            <span class="notification-count" aria-label={`${notificationCount} unread`}>{notificationCount > 99 ? '99+' : notificationCount}</span>
+          {/if}
         </a>
       {/each}
     </nav>
@@ -79,6 +117,9 @@
     {#each visibleItems as item}
       <a href={item.href} class:active={isActive(item.href)} aria-current={isActive(item.href) ? 'page' : undefined}>
         <span aria-hidden="true">{item.icon}</span>{item.label}
+        {#if item.notifications && notificationCount > 0}
+          <span class="notification-count" aria-label={`${notificationCount} unread`}>{notificationCount > 99 ? '99+' : notificationCount}</span>
+        {/if}
       </a>
     {/each}
     <div class="site-mobile-account">
@@ -135,6 +176,22 @@
   }
   .site-nav-links a { padding: 7px 10px; }
   .site-nav-links a span, .site-mobile-menu > a span { opacity: .68; font-size: .75rem; }
+  .site-nav-links a .notification-count, .site-mobile-menu > a .notification-count {
+    min-width: 18px;
+    height: 18px;
+    margin-left: 1px;
+    padding: 0 5px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    background: #7B5CF0;
+    color: #fff;
+    opacity: 1;
+    font-size: .62rem;
+    font-weight: 800;
+    line-height: 1;
+  }
   .site-nav-links a:hover, .site-mobile-menu > a:hover { color: #fff; }
   .site-nav-links a.active, .site-mobile-menu > a.active {
     color: #fff;

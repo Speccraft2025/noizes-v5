@@ -6,6 +6,7 @@
 
   const nav = [
     { href: '/admin',          label: 'Overview',  icon: '◎' },
+    { href: '/admin/exchange',  label: 'Exchange',  icon: '⬡' },
     { href: '/admin/waitlist', label: 'Waitlist archive',  icon: '◉' },
     { href: '/admin/users',    label: 'Users',     icon: '◈' },
     { href: '/admin/kyc',      label: 'KYC',       icon: '⬡' },

@@ -14,6 +14,7 @@ const MULTI_TRACK = 'multi-track-phase-1-2026-07-31.sql';
 const DROP_PAGES = 'drop-pages-2026-08-03.sql';
 const EXCHANGE_ROTATION = 'exchange-rotation-2026-10-24.sql';
 const COLLECTOR_SIGNUP = '20261130122631_retire_waitlist_enable_collector_signup_creator_requests.sql';
+const NOTIFICATIONS = '20261205053229_notifications_and_offer_lifecycle.sql';
 
 /**
  * Tables the app cannot function without, each with the columns that a
@@ -50,6 +51,7 @@ export const REQUIRED_SCHEMA = {
     ],
   },
   invites: { migration: 'supabase_schema.sql', columns: [] },
+  notifications: { migration: NOTIFICATIONS, columns: [] },
   waitlist_archive: { migration: COLLECTOR_SIGNUP, columns: [] },
   offers: { migration: 'provenance-resale-2026-07-26.sql', columns: [] },
   payment_intents: { migration: 'provenance-resale-2026-07-26.sql', columns: [] },

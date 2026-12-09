@@ -3,6 +3,15 @@
 All notable changes to Noizes are documented here.
 Version format: MAJOR.MINOR.PATCH.MICRO — dates are YYYY-MM-DD.
 
+## [0.2.0.2] - 2026-12-09
+
+### Added
+- Admins can edit Exchange listing details, remove listings from the shelf, and restore removed listings while preserving package files, collector copies, and purchase history.
+
+### Fixed
+- Schema readiness now includes the notifications table migration.
+- Edition size edits cannot race a new acquisition and lower the cap below copies already owned.
+
 ## [0.2.0.1] - 2026-12-03
 
 ### Fixed

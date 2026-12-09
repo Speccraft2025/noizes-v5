@@ -78,14 +78,19 @@ export const actions = {
     });
     if (validationError) return fail(400, { error: validationError });
 
-    const { data: updated, error } = await sb.from('releases')
+    let updateRequest = sb.from('releases')
       .update(patch)
       .eq('id', id)
-      .in('status', MANAGEABLE_STATUSES)
-      .select('id')
-      .maybeSingle();
+      .in('status', MANAGEABLE_STATUSES);
+    // If the edition cap is changing, compare the acquired count as part of
+    // the write too: a purchase between the read and update must not make a
+    // newly lowered cap invalid.
+    if (patch.edition_size !== current.edition_size) {
+      updateRequest = updateRequest.eq('acquired_count', current.acquired_count ?? 0);
+    }
+    const { data: updated, error } = await updateRequest.select('id').maybeSingle();
     if (error) return fail(500, { error: `Could not save these changes: ${error.message}` });
-    if (!updated) return fail(404, { error: 'This package is no longer available to edit.' });
+    if (!updated) return fail(409, { error: 'This package changed while you were editing it. Refresh and try again.' });
     return { saved: true };
   },
 

@@ -1,4 +1,4 @@
-const CACHE = 'noizes-v5-shell-2';
+const CACHE = 'noizes-v5-shell-3';
 
 // Precache everything the standalone viewer needs to launch and run with no
 // network: the viewer itself (inlines JSZip + all CSS/JS, uses system fonts),

@@ -11,3 +11,7 @@ export function embeddedExperiencePath(release) {
 export function isEmbeddedExperience(url) {
   return url.searchParams.get('embed') === '1';
 }
+
+export function shouldRedirectToDropPreview(url, isCreatorDraft = false) {
+  return !isCreatorDraft && !isEmbeddedExperience(url);
+}

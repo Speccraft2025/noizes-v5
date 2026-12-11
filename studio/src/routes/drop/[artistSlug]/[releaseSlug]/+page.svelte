@@ -76,12 +76,6 @@
     }
   }
 
-  function openExperience(anchor = '') {
-    track('experience_open');
-    const suffix = anchor ? `#${anchor}` : '';
-    goto(`/experience/${release.artist_slug}/${release.slug}${suffix}`);
-  }
-
   function scrollToPreview() {
     document.getElementById('drop-experience-preview')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
@@ -196,7 +190,7 @@
     <div class="max-w-6xl mx-auto px-5 md:px-8 h-14 flex items-center justify-between gap-4">
       <div class="flex items-center gap-3 min-w-0">
         <a href="/" class="shrink-0"><img src="/logo-wordmark.png" alt="Noizes" class="h-7 w-auto" /></a>
-        <span class="hidden sm:inline text-[10px] font-bold tracking-[0.2em] uppercase" style="color: var(--ink-muted);">
+        <span class="text-[9px] sm:text-[10px] font-bold tracking-[0.2em] uppercase" style="color: var(--ink-muted);">
           Drop Page
         </span>
       </div>
@@ -240,7 +234,6 @@
       sections={data.sections}
       packageSize={data.package?.file_size || release.package_size}
       available={experienceAvailable}
-      on:open={(event) => openExperience(event.detail)}
       on:details={scrollToOverview}
     />
 

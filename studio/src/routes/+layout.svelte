@@ -9,10 +9,11 @@
   export let data;
   $: ({ session, user, profile, unreadNotifications } = data);
   $: embeddedExperience = page.url.pathname.startsWith('/experience/') && page.url.searchParams.get('embed') === '1';
+  $: compactNavigation = page.url.pathname.startsWith('/drop/');
 </script>
 
 {#if !embeddedExperience}
-  <SiteNavigation {user} {profile} {unreadNotifications} />
+  <SiteNavigation compact={compactNavigation} {user} {profile} {unreadNotifications} />
 {/if}
 <RouteSplash />
 <slot />

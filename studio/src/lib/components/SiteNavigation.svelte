@@ -150,6 +150,7 @@
   }
 
   .site-nav-inner {
+    box-sizing: border-box;
     width: min(100%, 1440px);
     min-height: 56px;
     margin: 0 auto;

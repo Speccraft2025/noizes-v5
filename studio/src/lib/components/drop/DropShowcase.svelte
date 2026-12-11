@@ -372,8 +372,8 @@
   .showcase-heading h2 { margin: 0; color: #fff; font-size: clamp(1.35rem, 2.5vw, 1.8rem); font-weight: 850; letter-spacing: -.04em; }
   .heading-note { margin: .4rem 0 0; color: var(--ink-muted); font-size: .8rem; }
   .carousel-viewport { position: relative; overflow: hidden; border-top: 1px solid var(--border-dim); border-bottom: 1px solid var(--border-dim); }
-  .carousel-track { display: flex; width: 400%; min-height: 20rem; transform: translateX(calc(var(--slide) * -25%)); transition: transform .6s cubic-bezier(.16,1,.3,1); }
-  .showcase-slide { box-sizing: border-box; position: relative; display: flex; flex: 0 0 25%; flex-direction: column; min-width: 0; height: clamp(20rem, 29vw, 22rem); overflow: auto; padding: clamp(1.4rem, 4vw, 2.5rem); }
+  .carousel-track { display: flex; width: 400%; min-height: clamp(28rem, 32vw, 34rem); transform: translateX(calc(var(--slide) * -25%)); transition: transform .6s cubic-bezier(.16,1,.3,1); }
+  .showcase-slide { box-sizing: border-box; position: relative; display: flex; flex: 0 0 25%; flex-direction: column; min-width: 0; min-height: clamp(28rem, 32vw, 34rem); height: auto; overflow: hidden; padding: clamp(1.4rem, 4vw, 2.5rem); }
   .preview-slide { overflow: hidden; padding: 0; background: #030303; }
   .preview-stage { position: absolute; inset: 0; isolation: isolate; overflow: hidden; background: #030303; }
   .experience-preview { display: block; width: 100%; height: 100%; border: 0; background: #030303; }
@@ -437,7 +437,7 @@
 
   @media (max-width: 760px) {
     .showcase-heading { padding: 1.25rem 1rem 1rem; }
-    .showcase-slide { height: 24rem; padding: 1.25rem; }
+    .showcase-slide { padding: 1.25rem; }
     .contents-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .explore-grid, .access-grid { grid-template-columns: 1fr; gap: .75rem; }
     .section-list { max-height: 10rem; }
@@ -449,7 +449,6 @@
   }
   @media (max-width: 420px) {
     .contents-grid { grid-template-columns: 1fr; }
-    .showcase-slide { height: 26rem; }
   }
   @media (prefers-reduced-motion: reduce) {
     .carousel-track, .carousel-dots button { transition: none; }

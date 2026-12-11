@@ -132,7 +132,7 @@
         <a href="/auth/logout">Sign out</a>
       {:else}
         <a href="/auth/login">Sign in</a>
-        <a href="/auth/signup">Create an account</a>
+        <a href="/auth/signup">Sign up</a>
       {/if}
     </div>
   </nav>

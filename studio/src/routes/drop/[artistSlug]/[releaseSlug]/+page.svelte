@@ -76,12 +76,6 @@
     }
   }
 
-  function openExperience(anchor = '') {
-    track('experience_open');
-    const suffix = anchor ? `#${anchor}` : '';
-    goto(`/experience/${release.artist_slug}/${release.slug}${suffix}`);
-  }
-
   function scrollToPreview() {
     document.getElementById('drop-experience-preview')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
@@ -240,7 +234,6 @@
       sections={data.sections}
       packageSize={data.package?.file_size || release.package_size}
       available={experienceAvailable}
-      on:open={(event) => openExperience(event.detail)}
       on:details={scrollToOverview}
     />
 

@@ -5,7 +5,7 @@ import { SUPABASE_SERVICE_ROLE_KEY } from '$app/env/private';
 
 import { resolveDropAddress, bumpDropAnalytics } from '#lib/server/drop-page.js';
 import { dropPath } from '#lib/domain/drop-slug.js';
-import { isEmbeddedExperience } from '#lib/domain/experience-preview.js';
+import { isEmbeddedExperience, shouldRedirectToDropPreview } from '#lib/domain/experience-preview.js';
 import { signedPackageUrl } from '#lib/server/storage.js';
 
 // The viewer fetches the whole package before it can start, so this window has
@@ -32,25 +32,18 @@ export async function load({ params, locals, url }) {
   const isCreator = Boolean(locals.user) && release.artist_id === locals.user.id;
   if (release.status === 'draft' && !isCreator) throw error(404, 'No release lives at this address.');
 
+  const isCreatorDraft = release.status === 'draft' && isCreator;
+  if (shouldRedirectToDropPreview(url, isCreatorDraft)) {
+    throw redirect(303, `${dropPath(release.artist_slug, release.slug)}#drop-experience-preview`);
+  }
+
   if (!release.nz_path) {
     throw error(409, 'This release has no package to open yet.');
   }
 
-  // Opening the experience is deliberately not entitlement-gated: previewing
-  // the release is what makes a Drop Page worth sharing, and the spec offers
-  // "Preview experience" to visitors who do not own a copy. So this route will
-  // mint a package URL for anyone who can see the release.
-  //
-  // Be precise about what that does and does not buy. It is NOT secrecy of the
-  // audio — a determined visitor can load this page and take the bytes, and
-  // that is the intended product behaviour. What the private bucket buys is
-  // everything else: packages are no longer enumerable by guessing two UUIDs,
-  // links cannot be hotlinked or pasted to outlive the session, and — most
-  // importantly — a package belonging to a DRAFT or withdrawn release is no
-  // longer reachable at all, which under the public bucket it always was.
-  //
-  // The status checks above are what decide whether a URL gets minted; this
-  // call is what makes that decision load-bearing.
+  // Public releases play online only through the brief embedded preview.
+  // Full-page playback remains available for private creator drafts; published
+  // experiences are delivered as downloadable .nz packages for offline use.
   let packageUrl;
   try {
     packageUrl = await signedPackageUrl(sb, release.nz_path, { expiresIn: EXPERIENCE_URL_TTL_SECONDS });

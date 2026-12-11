@@ -13,7 +13,7 @@
   const SLIDES = [
     { key: 'preview', label: 'Object preview' },
     { key: 'contents', label: 'Inside the package' },
-    { key: 'explore', label: 'Explore the release' },
+    { key: 'explore', label: 'Included chapters' },
     { key: 'access', label: 'Price and access' },
   ];
   const CONTENT_ICONS = {
@@ -275,14 +275,14 @@
         class="showcase-slide info-slide"
         role="group"
         aria-roledescription="slide"
-        aria-label="3 of 4: Explore the release"
+        aria-label="3 of 4: Included chapters"
         aria-hidden={currentSlide !== 2}
         inert={currentSlide !== 2}
       >
         <div class="slide-copy">
-          <span class="slide-kicker">How to explore</span>
-          <h3>Move through the release</h3>
-          <p>{sections.length ? 'Open a chapter or check the release details.' : 'Release details from this edition.'}</p>
+          <span class="slide-kicker">After download</span>
+          <h3>Explore the full release</h3>
+          <p>{sections.length ? 'These chapters are included in the .nz package and open offline.' : 'The downloaded .nz package opens offline.'}</p>
         </div>
         <div class="explore-grid">
           <dl class="release-facts">
@@ -293,11 +293,11 @@
           <div class="section-list">
             {#if sections.length}
               {#each sections as section (section.key)}
-                <button type="button" class="section-row" disabled={!available} on:click={() => dispatch('open', section.anchor)}>
+                <div class="section-row">
                   <span class="section-glyph" aria-hidden="true">{SECTION_GLYPHS[section.key] ?? '·'}</span>
                   <span class="section-text"><span class="section-label">{section.label}</span><span class="section-blurb">{section.blurb}</span></span>
                   {#if section.count}<span class="section-count">{section.count}</span>{/if}
-                </button>
+                </div>
               {/each}
             {:else}
               <p class="empty-slide">This release does not include additional experience chapters.</p>
@@ -317,7 +317,7 @@
         <div class="slide-copy">
           <span class="slide-kicker">Price and access</span>
           <h3>Make the release yours</h3>
-          <p>{availabilityLabel}. The .nz package opens offline in the Noizes Viewer.</p>
+          <p>{availabilityLabel}. Download the .nz package to unlock the full experience offline.</p>
         </div>
         <div class="access-grid">
           <div class="acquire-card">
@@ -334,10 +334,6 @@
               <li><span>02</span><p>Open it in the Noizes Viewer.</p></li>
               <li><span>03</span><p>Play it offline without an account.</p></li>
             </ol>
-            <div class="access-actions">
-              {#if available}<button type="button" class="slide-link" on:click={() => dispatch('open')}>Open full experience <span aria-hidden="true">↗</span></button>{/if}
-              <a class="slide-link" href="/open">Open Noizes Viewer <span aria-hidden="true">↗</span></a>
-            </div>
           </div>
         </div>
       </article>
@@ -399,9 +395,7 @@
   .release-facts dt, .access-label { color: rgba(255,255,255,.68); font-size: .66rem; font-weight: 750; letter-spacing: .09em; text-transform: uppercase; }
   .release-facts dd { margin: .22rem 0 0; color: #fff; font-size: .84rem; font-weight: 700; overflow-wrap: anywhere; }
   .section-list { max-height: 15.5rem; overflow: auto; border-top: 1px solid rgba(255,255,255,.28); }
-  .section-row { display: flex; width: 100%; align-items: center; gap: .75rem; padding: .55rem .3rem; border: 0; border-bottom: 1px solid rgba(255,255,255,.2); background: transparent; color: #fff; text-align: left; cursor: pointer; }
-  .section-row:hover:not(:disabled), .section-row:focus-visible { background: rgba(255,255,255,.09); }
-  .section-row:disabled { opacity: .55; cursor: not-allowed; }
+  .section-row { display: flex; width: 100%; align-items: center; gap: .75rem; padding: .55rem .3rem; border-bottom: 1px solid rgba(255,255,255,.2); color: #fff; text-align: left; }
   .section-glyph { width: 1.4rem; flex: 0 0 1.4rem; color: rgba(255,255,255,.8); }
   .section-text { display: block; flex: 1; min-width: 0; }
   .section-label { display: block; font-size: .82rem; font-weight: 750; }
@@ -418,7 +412,6 @@
   .open-steps li { display: flex; gap: .85rem; padding: .5rem .2rem; border-bottom: 1px solid rgba(255,255,255,.18); }
   .open-steps li > span { color: rgba(255,255,255,.7); font-size: .68rem; font-variant-numeric: tabular-nums; }
   .open-steps p { margin: 0; color: #fff; font-size: .82rem; }
-  .access-actions { display: flex; flex-wrap: wrap; gap: .55rem; margin-top: .75rem; }
   .slide-link { display: inline-flex; align-items: center; justify-content: space-between; gap: 1.2rem; width: fit-content; padding: .58rem .72rem; border: 1px solid rgba(255,255,255,.38); border-radius: .3rem; background: rgba(10,8,28,.16); color: #fff; font: inherit; font-size: .72rem; font-weight: 750; text-decoration: none; cursor: pointer; }
   .slide-link:hover, .slide-link:focus-visible { background: rgba(255,255,255,.12); }
   .carousel-control { position: absolute; z-index: 2; top: 50%; display: grid; width: 2.7rem; height: 2.7rem; place-items: center; padding: 0; transform: translateY(-50%); border: 1px solid rgba(255,255,255,.46); border-radius: 50%; background: rgba(3,3,3,.58); color: #fff; font-size: 1.35rem; line-height: 1; cursor: pointer; backdrop-filter: blur(8px); }

@@ -6,6 +6,7 @@
   export let user = null;
   export let profile = null;
   export let unreadNotifications = 0;
+  export let compact = false;
 
   let menuOpen = false;
   let menuToggle;
@@ -71,11 +72,13 @@
 
 <svelte:window on:keydown={handleKeydown} />
 
-<header class="site-nav">
+<header class="site-nav" class:site-nav-compact={compact}>
   <div class="site-nav-inner">
-    <a href="/" class="site-brand" aria-label="Noizes home">
-      <img src="/logo-wordmark.png" alt="NOIZES" />
-    </a>
+    {#if !compact}
+      <a href="/" class="site-brand" aria-label="Noizes home">
+        <img src="/logo-wordmark.png" alt="NOIZES" />
+      </a>
+    {/if}
 
     <nav class="site-nav-links" aria-label="Main navigation">
       {#each visibleItems as item}
@@ -224,6 +227,18 @@
   .account-action:hover { color: #fff; background: rgba(255,255,255,.06); }
   .account-primary { color: #fff; background: linear-gradient(135deg, #7B5CF0, #4B6BF0); }
   .site-nav-toggle, .site-mobile-menu { display: none; }
+  .site-nav-compact .site-nav-inner { justify-content: flex-end; }
+  .site-nav-compact .site-nav-links, .site-nav-compact .site-nav-account { display: none; }
+  .site-nav-compact .site-nav-toggle { display: flex; }
+  .site-nav-compact .site-mobile-menu:not([hidden]) {
+    display: flex; flex-direction: column; gap: 4px; padding: 10px 18px 14px;
+    border-top: 1px solid var(--border-dim); background: rgba(3,3,3,.98);
+  }
+  .site-mobile-menu[hidden] { display: none !important; }
+  .site-mobile-menu > a { padding: 10px 12px; border-radius: 12px; color: var(--ink-secondary); }
+  .site-mobile-account { display: flex; flex-direction: column; gap: 3px; margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--border-dim); }
+  .site-mobile-account > * { padding: 8px 12px; color: var(--ink-muted); font-size: .8rem; text-decoration: none; }
+  .site-mobile-account a { color: #b6a6ff; }
 
   @media (max-width: 1050px) {
     .site-nav-inner { padding: 0 18px; gap: 12px; }

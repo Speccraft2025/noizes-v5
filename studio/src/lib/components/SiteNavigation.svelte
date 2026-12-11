@@ -230,7 +230,12 @@
   .site-nav-toggle, .site-mobile-menu { display: none; }
   .site-nav-compact .site-nav-inner { justify-content: flex-end; }
   .site-nav-compact .site-nav-links, .site-nav-compact .site-nav-account { display: none; }
-  .site-nav-compact .site-nav-toggle { display: flex; }
+  .site-nav-compact .site-nav-toggle {
+    display: flex; width: 44px; height: 44px; flex-direction: column; align-items: center;
+    justify-content: center; gap: 5px; flex: 0 0 auto; border: 1px solid var(--border-dim);
+    border-radius: 12px; background: rgba(255,255,255,.04); cursor: pointer;
+  }
+  .site-nav-compact .site-nav-toggle span { width: 15px; height: 1px; background: #aaa; }
   .site-nav-compact .site-mobile-menu:not([hidden]) {
     display: flex; flex-direction: column; gap: 4px; padding: 10px 18px 14px;
     border-top: 1px solid var(--border-dim); background: rgba(3,3,3,.98);

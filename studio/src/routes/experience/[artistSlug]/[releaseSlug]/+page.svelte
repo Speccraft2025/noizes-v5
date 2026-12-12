@@ -10,7 +10,7 @@
   let frameSent = false;
   let iframeEl;
   let previewCycle = 0;
-  let previewVisible = true;
+  let previewVisible = false;
   let previewTimer;
 
   async function open() {
@@ -45,15 +45,24 @@
   onMount(() => {
     open();
     const onMessage = (event) => {
-      if (data.embedded && event.source === window.parent && event.data?.type === 'noizes:preview:visibility') {
-        const visible = event.data.visible === true;
-        if (visible !== previewVisible) {
-          previewVisible = visible;
+      if (data.embedded && event.source === window.parent && event.origin === window.location.origin) {
+        if (event.data?.type === 'noizes:preview:visibility') {
+          const visible = event.data.visible === true;
+          if (visible !== previewVisible) {
+            previewVisible = visible;
+            clearTimeout(previewTimer);
+            frameSent = false;
+            previewCycle += 1;
+          }
+          return;
+        }
+        if (event.data?.type === 'noizes:preview:restart') {
+          previewVisible = true;
           clearTimeout(previewTimer);
           frameSent = false;
           previewCycle += 1;
+          return;
         }
-        return;
       }
       if (!iframeEl || event.source !== iframeEl.contentWindow) return;
       if (event.data?.type === 'noizes:viewer:started' && data.embedded && previewVisible) {
@@ -76,6 +85,9 @@
       }
     };
     window.addEventListener('message', onMessage);
+    if (data.embedded) {
+      window.parent.postMessage({ type: 'noizes:preview:ready' }, window.location.origin);
+    }
     return () => {
       clearTimeout(previewTimer);
       window.removeEventListener('message', onMessage);

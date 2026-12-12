@@ -36,6 +36,7 @@
   let experienceFrame;
   let previewLoaded = false;
   let previewVisible = false;
+  let preloadObserver;
   let countdown = null;
   let countdownTimer;
   let autoplayTimer;
@@ -106,6 +107,20 @@
     );
   }
 
+  function restartPreview() {
+    if (!available || !previewUrl) return;
+
+    clearInterval(countdownTimer);
+    countdownTimer = undefined;
+    countdown = null;
+    previewLoaded = true;
+    previewVisible = true;
+    experienceFrame?.contentWindow?.postMessage(
+      { type: 'noizes:preview:restart' },
+      window.location.origin,
+    );
+  }
+
   function selectSlide(index) {
     currentSlide = (index + SLIDES.length) % SLIDES.length;
     updatePreviewVisibility(currentSlide === 0 && inViewport);
@@ -117,6 +132,13 @@
   function handlePreviewMessage(event) {
     if (event.source !== experienceFrame?.contentWindow) return;
     if (event.origin !== window.location.origin) return;
+    if (event.data?.type === 'noizes:preview:ready') {
+      experienceFrame.contentWindow.postMessage(
+        { type: 'noizes:preview:visibility', visible: previewVisible },
+        window.location.origin,
+      );
+      return;
+    }
     if (event.data?.type !== 'noizes:preview:started' || !previewVisible) return;
 
     clearInterval(countdownTimer);
@@ -172,6 +194,13 @@
         }, { threshold: 0.25 });
     if (previewObserver && available && previewStage) previewObserver.observe(previewStage);
 
+    preloadObserver = typeof IntersectionObserver === 'undefined'
+      ? null
+      : new IntersectionObserver(([entry]) => {
+          if (entry.isIntersecting && available && previewUrl) previewLoaded = true;
+        }, { rootMargin: '900px 0px', threshold: 0 });
+    if (preloadObserver && available && previewStage) preloadObserver.observe(previewStage);
+
     const onMotionChange = (event) => { reducedMotion = event.matches; };
     window.addEventListener('message', handlePreviewMessage);
     motionPreference.addEventListener?.('change', onMotionChange);
@@ -183,6 +212,7 @@
     return () => {
       carouselObserver?.disconnect();
       previewObserver?.disconnect();
+      preloadObserver?.disconnect();
       window.removeEventListener('message', handlePreviewMessage);
       motionPreference.removeEventListener?.('change', onMotionChange);
       carouselElement.removeEventListener('mouseenter', handleMouseEnter);
@@ -229,18 +259,27 @@
                 bind:this={experienceFrame}
                 src={previewUrl}
                 title={`Preview ${release.title} by ${release.artist_name}`}
+                loading="eager"
+                fetchpriority="high"
                 allow="autoplay"
                 class="experience-preview"
               ></iframe>
             {:else}
-              <div class="preview-loading"><span aria-hidden="true">◐</span><p>Preview starts on entry</p></div>
+              <div class="preview-loading"><span aria-hidden="true">◐</span><p>Loading preview…</p></div>
             {/if}
           {:else}
             <div class="unavailable-preview"><span aria-hidden="true">◐</span><p>Live preview unavailable</p></div>
           {/if}
-          <div class="preview-timer" role="timer" aria-label={countdown === null ? 'Nine-second object preview' : `Preview restarts in ${countdown} seconds`} aria-live="off">
-            {countdown === null ? 'Preview' : String(countdown).padStart(2, '0')}
-          </div>
+          <button
+            type="button"
+            class="preview-replay"
+            aria-label={countdown === null ? 'Restart the preview' : `Restart the preview; ${countdown} seconds remaining`}
+            title="Restart preview"
+            on:click={restartPreview}
+          >
+            <span>Preview</span>
+            {#if countdown !== null}<span class="preview-countdown" aria-hidden="true">{String(countdown).padStart(2, '0')}</span>{/if}
+          </button>
         </div>
       </article>
 
@@ -338,23 +377,24 @@
         </div>
       </article>
     </div>
-
-    <button class="carousel-control previous-control" type="button" aria-label="Previous slide" on:click={previous}>←</button>
-    <button class="carousel-control next-control" type="button" aria-label="Next slide" on:click={next}>→</button>
   </div>
 
   <div class="carousel-footer">
     <span class="slide-count" aria-live="polite">{String(currentSlide + 1).padStart(2, '0')} <span>/</span> 04</span>
-    <div class="carousel-dots" aria-label="Choose a slide">
-      {#each SLIDES as slide, index (slide.key)}
-        <button
-          type="button"
-          class:active={currentSlide === index}
-          aria-label={`Go to ${slide.label}`}
-          aria-current={currentSlide === index ? 'step' : undefined}
-          on:click={() => selectSlide(index)}
-        ></button>
-      {/each}
+    <div class="carousel-pagination">
+      <button class="carousel-control" type="button" aria-label="Previous slide" on:click={previous}>←</button>
+      <div class="carousel-dots" aria-label="Choose a slide">
+        {#each SLIDES as slide, index (slide.key)}
+          <button
+            type="button"
+            class:active={currentSlide === index}
+            aria-label={`Go to ${slide.label}`}
+            aria-current={currentSlide === index ? 'step' : undefined}
+            on:click={() => selectSlide(index)}
+          ></button>
+        {/each}
+      </div>
+      <button class="carousel-control" type="button" aria-label="Next slide" on:click={next}>→</button>
     </div>
     {#if !reducedMotion}
       <button type="button" class="carousel-pause" aria-pressed={paused} on:click={() => { paused = !paused; }}>{paused ? 'Play' : 'Pause'}</button>
@@ -377,7 +417,10 @@
   .unavailable-preview span { color: var(--spectral-violet); font-size: 2rem; }
   .unavailable-preview p, .preview-loading p { margin: 0; }
   .preview-loading span { color: var(--spectral-violet); font-size: 1.6rem; }
-  .preview-timer { position: absolute; z-index: 2; top: 50%; left: 50%; min-width: 8rem; padding: .6rem 1rem; transform: translate(-50%, -50%); border: 1px solid rgba(222,225,230,.36); border-radius: .25rem; background: rgba(8,9,12,.82); color: #f7f6f1; text-align: center; font-size: 1rem; font-variant-numeric: tabular-nums; letter-spacing: .08em; backdrop-filter: blur(12px); pointer-events: none; }
+  .preview-replay { position: absolute; z-index: 2; top: 50%; left: 50%; display: inline-flex; min-width: 8rem; align-items: center; justify-content: center; gap: .7rem; padding: .6rem 1rem; transform: translate(-50%, -50%); border: 1px solid rgba(222,225,230,.36); border-radius: .25rem; background: rgba(8,9,12,.82); color: #f7f6f1; text-align: center; font: inherit; font-size: 1rem; letter-spacing: .08em; backdrop-filter: blur(12px); cursor: pointer; transition: background .18s ease, border-color .18s ease; }
+  .preview-replay:hover { border-color: rgba(255,255,255,.68); background: rgba(24,25,30,.92); }
+  .preview-replay:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+  .preview-countdown { color: rgba(255,255,255,.62); font-size: .7rem; font-variant-numeric: tabular-nums; letter-spacing: .03em; }
   .info-slide { background: linear-gradient(135deg, #684fe1, #4b36ad 70%, #382779); color: #fff; }
   .slide-copy { margin: 0 2rem clamp(1rem, 2.5vw, 1.6rem) 0; }
   .slide-kicker { display: block; margin-bottom: .45rem; color: rgba(255,255,255,.72); font-size: .68rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
@@ -414,11 +457,10 @@
   .open-steps p { margin: 0; color: #fff; font-size: .82rem; }
   .slide-link { display: inline-flex; align-items: center; justify-content: space-between; gap: 1.2rem; width: fit-content; padding: .58rem .72rem; border: 1px solid rgba(255,255,255,.38); border-radius: .3rem; background: rgba(10,8,28,.16); color: #fff; font: inherit; font-size: .72rem; font-weight: 750; text-decoration: none; cursor: pointer; }
   .slide-link:hover, .slide-link:focus-visible { background: rgba(255,255,255,.12); }
-  .carousel-control { position: absolute; z-index: 2; top: 50%; display: grid; width: 2.7rem; height: 2.7rem; place-items: center; padding: 0; transform: translateY(-50%); border: 1px solid rgba(255,255,255,.46); border-radius: 50%; background: rgba(3,3,3,.58); color: #fff; font-size: 1.35rem; line-height: 1; cursor: pointer; backdrop-filter: blur(8px); }
-  .carousel-control:hover { background: rgba(3,3,3,.86); }
-  .previous-control { left: .85rem; }
-  .next-control { right: .85rem; }
-  .carousel-footer { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 1rem; padding: .7rem 1rem; background: rgba(255,255,255,.018); }
+  .carousel-control { display: grid; width: 2.25rem; height: 2.25rem; flex: 0 0 auto; place-items: center; padding: 0; border: 1px solid var(--border-dim); border-radius: 50%; background: transparent; color: var(--ink-secondary); font-size: 1.15rem; line-height: 1; cursor: pointer; transition: background .18s ease, border-color .18s ease, color .18s ease; }
+  .carousel-control:hover { border-color: rgba(123,92,240,.7); background: rgba(123,92,240,.1); color: #fff; }
+  .carousel-footer { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 1rem; padding: .7rem 1rem; background: rgba(255,255,255,.018); }
+  .carousel-pagination { display: flex; align-items: center; justify-content: center; gap: .8rem; }
   .slide-count { min-width: 3rem; color: #fff; font: 700 .7rem ui-monospace, SFMono-Regular, Menlo, monospace; }
   .slide-count span { color: var(--ink-muted); }
   .carousel-dots { display: flex; justify-content: center; align-items: center; gap: .35rem; }
@@ -426,7 +468,7 @@
   .carousel-dots button.active { width: 1.05rem; background: #c3b5ff; }
   .carousel-pause { min-height: 2rem; padding: 0 .75rem; border: 1px solid var(--border-dim); border-radius: 999px; background: transparent; color: var(--ink-secondary); font: inherit; font-size: .7rem; font-weight: 700; cursor: pointer; }
   .carousel-pause:hover { border-color: rgba(123,92,240,.7); background: rgba(123,92,240,.1); color: #fff; }
-  button:focus-visible, a:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+  button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 
   @media (max-width: 760px) {
     .showcase-heading { padding: 1.25rem 1rem 1rem; }
@@ -435,9 +477,8 @@
     .explore-grid, .access-grid { grid-template-columns: 1fr; gap: .75rem; }
     .section-list { max-height: 10rem; }
     .release-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .carousel-control { width: 2.3rem; height: 2.3rem; }
-    .previous-control { left: .45rem; }
-    .next-control { right: .45rem; }
+    .carousel-control { width: 2rem; height: 2rem; font-size: 1rem; }
+    .carousel-pagination { gap: .5rem; }
     .carousel-footer { gap: .5rem; padding: .65rem .65rem; }
   }
   @media (max-width: 420px) {

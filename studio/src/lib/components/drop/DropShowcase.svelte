@@ -466,7 +466,7 @@
   .carousel-dots { display: flex; justify-content: center; align-items: center; gap: .35rem; }
   .carousel-dots button { width: .42rem; height: .42rem; padding: 0; border: 0; border-radius: 999px; background: rgba(255,255,255,.28); cursor: pointer; transition: width .2s ease, background .2s ease; }
   .carousel-dots button.active { width: 1.05rem; background: #c3b5ff; }
-  .carousel-pause { min-height: 2rem; padding: 0 .75rem; border: 1px solid var(--border-dim); border-radius: 999px; background: transparent; color: var(--ink-secondary); font: inherit; font-size: .7rem; font-weight: 700; cursor: pointer; }
+  .carousel-pause { justify-self: end; min-height: 2rem; padding: 0 .75rem; border: 1px solid var(--border-dim); border-radius: 999px; background: transparent; color: var(--ink-secondary); font: inherit; font-size: .7rem; font-weight: 700; cursor: pointer; }
   .carousel-pause:hover { border-color: rgba(123,92,240,.7); background: rgba(123,92,240,.1); color: #fff; }
   button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 

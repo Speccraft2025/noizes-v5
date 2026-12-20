@@ -14,7 +14,7 @@
 <svelte:head>
   <title>Claim your creator profile · Noizes</title>
   <meta name="robots" content="noindex,nofollow" />
-  <meta name="referrer" content="no-referrer" />
+  <meta name="referrer" content="same-origin" />
 </svelte:head>
 <main class="max-w-lg mx-auto px-5 py-16 text-white">
   <section class="glass rounded-2xl p-7 space-y-5">

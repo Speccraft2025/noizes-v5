@@ -86,7 +86,7 @@
         <a href="/auth/recover" class="hover:underline" style="color: var(--ink-muted);">Forgot password?</a>
       </div>
       <p class="text-center text-xs mt-5" style="color: var(--ink-muted);">
-        New to Noizes? <a href="/auth/signup" class="text-white hover:underline font-semibold">Create a Collector account</a>
+        New to Noizes? <a href={data?.next === '/claim' ? '/auth/signup?next=%2Fclaim' : '/auth/signup'} class="text-white hover:underline font-semibold">Create a Collector account</a>
       </p>
     </div>
   </div>

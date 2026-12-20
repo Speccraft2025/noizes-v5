@@ -9,6 +9,7 @@
     { href: '/admin/exchange',  label: 'Exchange',  icon: '⬡' },
     { href: '/admin/waitlist', label: 'Waitlist archive',  icon: '◉' },
     { href: '/admin/users',    label: 'Users',     icon: '◈' },
+    { href: "/admin/claims", label: "Creator claims", icon: "◇" },
     { href: '/admin/kyc',      label: 'KYC',       icon: '⬡' },
     { href: '/admin/notes',    label: 'Notes',     icon: '✎' },
     { href: '/admin/payments', label: 'Payments',  icon: '¤' },

@@ -99,3 +99,13 @@ export function safeFileExt(filename) {
   const clean = ext.toLowerCase().replace(/[^a-z0-9]/g, '');
   return clean && clean.length <= 5 && clean !== String(filename || '').toLowerCase() ? clean : 'bin';
 }
+
+// Check the bytes as well as the client-controlled MIME and extension.
+export async function matchesImageHeader(file) {
+  const bytes = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+  const starts = (...header) => header.every((value, i) => bytes[i] === value);
+  if (file.type === 'image/jpeg') return starts(255,216,255);
+  if (file.type === 'image/png') return starts(137,80,78,71,13,10,26,10);
+  return file.type === 'image/webp' && starts(82,73,70,70) &&
+    String.fromCharCode(...bytes.slice(8)) === 'WEBP';
+}

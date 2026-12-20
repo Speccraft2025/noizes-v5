@@ -71,6 +71,9 @@
         <span class="text-xs px-2 py-0.5 rounded-full font-mono" style="background: rgba(123,92,240,0.12); color: #7B5CF0;">pending</span>
       </div>
 
+      {#if s.reservation}
+        <p class="mb-4 text-violet-200">Invited as <strong>{s.reservation}</strong>. Confirm the account with the artist or representative through your existing contact before approving.</p>
+      {/if}
       <div class="grid grid-cols-2 md:grid-cols-3 gap-3 mb-4 text-sm">
         <div><p class="t-caption mb-1">Country</p><p class="text-white">{s.country}</p></div>
         <div><p class="t-caption mb-1">ID type</p><p class="text-white">{ID_TYPE_LABELS[s.id_type] ?? s.id_type}</p></div>
@@ -118,7 +121,8 @@
       <div class="flex items-center gap-3 flex-wrap">
         <form method="POST" action="?/approve" use:enhance={() => { busy[s.id] = true; return async ({ update }) => { busy[s.id] = false; update(); }; }}>
           <input type="hidden" name="id" value={s.id} />
-          <button type="submit" class="btn-spectral py-2 px-5 text-sm rounded-full" disabled={busy[s.id]}>
+          <label class="block text-sm text-white mb-3"><input type="checkbox" required name="verified" value="yes" /> I checked both photos, the artist’s identity and their authority to publish.</label>
+          <button type="submit" class="btn-spectral py-2 px-5 text-sm rounded-full" disabled={busy[s.id] || !s.id_document_url || !s.selfie_url}>
             {busy[s.id] ? '…' : 'Approve'}
           </button>
         </form>
@@ -161,8 +165,7 @@
       <table class="w-full">
         <thead>
           <tr class="border-b text-left" style="border-color: var(--border-dim);">
-            <th class="px-5 py-3 t-caption">Name</th>
-            <th class="px-5 py-3 t-caption">Email</th>
+            <th class="px-5 py-3 t-caption">Artist</th>
             <th class="px-5 py-3 t-caption">Request</th>
             <th class="px-5 py-3 t-caption">Decision</th>
             <th class="px-5 py-3 t-caption">Reviewed</th>
@@ -171,8 +174,7 @@
         <tbody>
           {#each reviewed as s (s.id)}
             <tr class="border-b last:border-0" style="border-color: var(--border-dim);">
-              <td class="px-5 py-3 text-sm text-white">{s.full_name}</td>
-              <td class="px-5 py-3 text-xs font-mono" style="color: var(--ink-muted);">{s.email}</td>
+              <td class="px-5 py-3 text-sm text-white">{s.artist_name ?? '—'}</td>
               <td class="px-5 py-3 text-xs" style="color: var(--ink-secondary);">{s.request_type === 'creator_account' ? 'Creator account' : 'Identity verification'}</td>
               <td class="px-5 py-3">
                 <span class="text-xs px-2 py-0.5 rounded-full font-mono"
@@ -181,9 +183,6 @@
                     : 'background: rgba(248,113,113,0.1); color: #f87171;'}>
                   {s.status}
                 </span>
-                {#if s.reject_reason}
-                  <span class="text-xs ml-2" style="color: var(--ink-muted);">{s.reject_reason}</span>
-                {/if}
               </td>
               <td class="px-5 py-3 text-xs font-mono" style="color: var(--ink-muted);">{timeAgo(s.reviewed_at)}</td>
             </tr>

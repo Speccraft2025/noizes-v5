@@ -159,3 +159,16 @@ describe('safeFileExt', () => {
     expect(safeFileExt('evil.<script>')).toMatch(/^[a-z0-9]{1,5}$|^bin$/);
   });
 });
+
+import { matchesImageHeader } from './kyc.js';
+it.each([
+  ['image/jpeg', [255,216,255], true],
+  ['image/png', [137,80,78,71,13,10,26,10], true],
+  ['image/webp', [82,73,70,70,0,0,0,0,87,69,66,80], true],
+  ['image/webp', [82,73,70,70,0], false],
+  ['image/png', [255,216,255], false],
+  ['image/jpeg', [60,104,116,109,108], false],
+  ['text/plain', [255,216,255], false]
+])('checks image header for %s', async (type, bytes, expected) => {
+  expect(await matchesImageHeader(new Blob([Uint8Array.from(bytes)], { type }))).toBe(expected);
+});

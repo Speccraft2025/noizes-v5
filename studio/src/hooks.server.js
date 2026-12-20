@@ -65,9 +65,14 @@ export async function handle({ event, resolve }) {
     if (!event.locals.profile?.is_admin) throw redirect(303, '/exchange');
   }
 
-  return resolve(event, {
+  const response = await resolve(event, {
     filterSerializedResponseHeaders(name) {
       return name === 'content-range' || name === 'x-supabase-api-version';
     }
   });
+  if (/^\/(admin|claim|settings)(\/|$)/.test(path)) {
+    response.headers.set('cache-control', 'private, no-store');
+    response.headers.set('referrer-policy', 'no-referrer');
+  }
+  return response;
 }

@@ -72,7 +72,7 @@ export async function handle({ event, resolve }) {
   });
   if (/^\/(admin|claim|settings)(\/|$)/.test(path)) {
     response.headers.set('cache-control', 'private, no-store');
-    response.headers.set('referrer-policy', 'no-referrer');
+    response.headers.set('referrer-policy', 'same-origin');
   }
   return response;
 }

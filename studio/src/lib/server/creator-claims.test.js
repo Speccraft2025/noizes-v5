@@ -71,3 +71,13 @@ it.each(['creator','collector'])('allows a verified unapproved %s to accept a ha
   expect(row.claimed_by).toBe('a');
   expect(await useLink(db, locals, code, true, now)).toBeNull();
 });
+
+import { readFileSync } from 'node:fs';
+it('preserves the Origin on native invitation forms while suppressing off-site referrers', () => {
+  // no-referrer makes browsers send Origin: null on native form navigations,
+  // causing the SvelteKit CSRF guard to reject even a legitimate same-site POST.
+  const hooks = readFileSync(new URL('../../hooks.server.js', import.meta.url), 'utf8');
+  const page = readFileSync(new URL('../../routes/claim/+page.svelte', import.meta.url), 'utf8');
+  expect(hooks).toContain("response.headers.set('referrer-policy', 'same-origin')");
+  expect(page).toContain('name="referrer" content="same-origin"');
+});

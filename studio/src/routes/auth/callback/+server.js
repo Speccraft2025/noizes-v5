@@ -31,14 +31,15 @@ export async function GET(event) {
         .eq('email', data.user.email?.toLowerCase())
         .maybeSingle();
 
-      const { data: existing } = await supabase
+      const { data: existing, error: lookupError } = await supabase
         .from('profiles')
         .select('role, password_set')
         .eq('id', data.user.id)
         .maybeSingle();
 
+      if (lookupError) throw redirect(303, '/auth/login?notice=auth_failed');
       if (!existing) {
-        await supabase.from('profiles').upsert({
+        const { error: createError } = await admin.from('profiles').insert({
           id: data.user.id,
           email: data.user.email,
           display_name: data.user.user_metadata?.full_name || data.user.user_metadata?.display_name || data.user.email?.split('@')[0],
@@ -46,10 +47,13 @@ export async function GET(event) {
           role: invite?.role === 'creator' ? 'creator' : 'collector',
           password_set: !invite,
         });
+        if (createError && createError.code !== '23505') throw redirect(303, '/auth/login?notice=auth_failed');
       }
 
       const role = existing?.role ?? (invite?.role === 'creator' ? 'creator' : 'collector');
-      const destination = requestedNext || (role === 'creator' ? '/studio' : '/exchange');
+      const resumeClaim = event.cookies.get('nz_claim_return') === '1';
+      if (resumeClaim) event.cookies.delete('nz_claim_return', { path: '/auth/callback' });
+      const destination = requestedNext || (resumeClaim ? '/claim' : '') || (role === 'creator' ? '/studio' : '/exchange');
       const isPasswordReset = destination.startsWith('/auth/reset');
 
       // Email invitations create accounts without a password. Keep that

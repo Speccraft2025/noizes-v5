@@ -27,6 +27,7 @@ const NOTIFICATIONS = '20261205053229_notifications_and_offer_lifecycle.sql';
  * missing Drop Page column would send someone to run SQL that cannot fix it.
  */
 export const REQUIRED_SCHEMA = {
+  creator_reservations: { migration: "creator-reservations-2026-12-20.sql", columns: [] },
   releases: {
     migration: 'supabase_schema.sql',
     columns: [

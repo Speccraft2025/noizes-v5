@@ -1,4 +1,4 @@
-import { fail } from '@sveltejs/kit';
+import { error, fail } from '@sveltejs/kit';
 import { createClient } from '@supabase/supabase-js';
 import { PUBLIC_SUPABASE_URL } from '$app/env/public';
 import { SUPABASE_SERVICE_ROLE_KEY } from '$app/env/private';
@@ -14,41 +14,33 @@ const adminClient = () => createClient(PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROL
 export async function load() {
   const sb = adminClient();
 
-  const { data: submissions } = await sb
-    .from('kyc_submissions')
-    .select('id, user_id, request_type, full_name, country, id_type, id_number, artist_name, years_active, music_links, social_links, id_document_path, selfie_path, status, reject_reason, submitted_at, reviewed_at')
-    .order('submitted_at', { ascending: false })
-    .limit(50);
-
-  const rows = submissions ?? [];
-
-  // Resolve emails + signed URLs (1h) for the private documents.
-  const userIds = [...new Set(rows.map((s) => s.user_id))];
-  const { data: profiles } = userIds.length
-    ? await sb.from('profiles').select('id, email, kyc_status').in('id', userIds)
-    : { data: [] };
-  const byId = Object.fromEntries((profiles ?? []).map((p) => [p.id, p]));
-
-  const withUrls = await Promise.all(rows.map(async (s) => {
-    const sign = async (path) => {
-      if (!path) return null;
-      const { data } = await sb.storage.from('kyc-documents').createSignedUrl(path, 3600);
+  // Never hydrate reviewed history with photos, identifiers or document paths.
+  const [pending, history] = await Promise.all([
+    sb.from('kyc_submissions')
+      .select('id,user_id,request_type,full_name,country,id_type,id_number,artist_name,years_active,music_links,social_links,id_document_path,selfie_path,status,submitted_at')
+      .eq('status', 'pending').order('submitted_at').limit(50),
+    sb.from('kyc_submissions').select('id,artist_name,request_type,status,reviewed_at')
+      .in('status', ['approved','rejected']).order('reviewed_at', { ascending: false }).limit(50)
+  ]);
+  if (pending.error || history.error) error(503, 'Review queue temporarily unavailable.');
+  const userIds = [...new Set(pending.data.map(s => s.user_id))];
+  const profiles = userIds.length ? await sb.from('profiles').select('id,email').in('id', userIds) : { data: [] };
+  if (profiles.error) error(503, 'Unable to check applicant accounts.');
+  const claims = userIds.length ? await sb.from('creator_reservations')
+    .select('artist_name,claimed_by').in('claimed_by', userIds) : { data: [] };
+  if (claims.error) error(503, 'Could not check the invited artist names.');
+  const reserved = new Map(claims.data.map(r => [r.claimed_by, r.artist_name]));
+  const byId = new Map(profiles.data.map(p => [p.id, p.email]));
+  const rows = await Promise.all(pending.data.map(async ({ user_id, id_document_path, selfie_path, ...row }) => {
+    async function sign(path) {
+      if (!path?.startsWith(user_id + '/') || path.includes('..')) return null;
+      const { data } = await sb.storage.from('kyc-documents').createSignedUrl(path, 300);
       return data?.signedUrl ?? null;
-    };
-    return {
-      ...s,
-      email: byId[s.user_id]?.email ?? '(deleted user)',
-      profile_kyc_status: byId[s.user_id]?.kyc_status ?? null,
-      id_document_url: await sign(s.id_document_path),
-      selfie_url: await sign(s.selfie_path),
-    };
+    }
+    return { ...row, reservation: reserved.get(user_id) ?? null, email: byId.get(user_id) ?? 'Unavailable',
+      id_document_url: await sign(id_document_path), selfie_url: await sign(selfie_path) };
   }));
-
-  return {
-    submissions: withUrls,
-    pendingCount: withUrls.filter((s) => s.status === 'pending').length,
-    rejectReasons: REJECT_REASONS
-  };
+  return { submissions: [...rows, ...history.data], pendingCount: rows.length, rejectReasons: REJECT_REASONS };
 }
 
 async function review({ request, locals }, decision) {
@@ -67,6 +59,10 @@ async function review({ request, locals }, decision) {
     return fail(400, { error: 'Reject reason is too long (300 chars max).' });
   }
 
+  if (!locals.profile?.is_admin || locals.user?.id !== locals.profile.id) return fail(403, { error: 'Admin only.' });
+  if (decision === 'approved' && form.get('verified') !== 'yes') {
+    return fail(400, { error: 'Confirm identity and artist authority first.' });
+  }
   const sb = adminClient();
   const now = new Date().toISOString();
 
@@ -79,27 +75,10 @@ async function review({ request, locals }, decision) {
     .eq('status', 'pending')
     .select('user_id, request_type')
     .maybeSingle();
-  if (subErr) return fail(500, { error: subErr.message });
+  if (subErr) return fail(409, { error: 'Could not record this decision. Refresh the queue or ask another admin to review.' });
   if (!sub) return fail(409, { error: 'Submission already reviewed (or not found).' });
 
-  const profileUpdate = {
-    kyc_status: decision,
-    kyc_reviewed_at: now,
-    kyc_reviewer_id: locals.user.id,
-    kyc_reject_reason: decision === 'rejected' ? reject_reason : null,
-  };
-  if (decision === 'approved' && sub.request_type === 'creator_account') {
-    profileUpdate.role = 'creator';
-  }
-
-  const { error: profErr } = await sb
-    .from('profiles')
-    .update(profileUpdate)
-    .eq('id', sub.user_id);
-  if (profErr) {
-    return fail(500, { error: `Submission updated but profile update failed: ${profErr.message} — fix profiles.kyc_status for user ${sub.user_id} manually.` });
-  }
-
+  // The database commits the review and the profile transition together.
   return { reviewed: decision };
 }
 

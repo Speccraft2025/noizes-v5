@@ -98,6 +98,11 @@
     <p class="text-sm" style="color: var(--ink-muted);">Manage your profile, links, and account type.</p>
   </div>
 
+  {#if profile.role === 'creator' && profile.kyc_status === 'approved'}
+    <a class="btn-spectral rounded-full px-5 py-3 inline-flex mb-6" href="/studio">Bake a new .nz →</a>
+  {:else if data.reservation}
+    <a class="btn-ghost rounded-full px-4 py-2 inline-flex mb-6" href="#creator">Creator verification · {data.reservation} ↓</a>
+  {/if}
   <section class="glass rounded-2xl p-6 mb-8">
     <div class="flex items-center justify-between gap-4 mb-5">
       <div>
@@ -180,29 +185,36 @@
     </form>
   </section>
 
-  <section class="glass rounded-2xl p-6">
+  <section id="creator" class="glass rounded-2xl p-6 scroll-mt-24">
     <div class="mb-5">
       <p class="t-caption mb-2" style="color: #b6a6ff;">Creator account</p>
+      {#if data.reservation}
+        <h2 class="text-xl font-bold text-white mb-2">{data.reservation} · Profile claimed</h2>
+        <p class="text-sm">Your reservation is linked. Edit your public profile above. Only enter private identity details in the verification form.</p>
+      {:else}
       <h2 class="text-xl font-bold text-white mb-2">Request Creator access</h2>
       <p class="text-sm" style="color: var(--ink-muted);">Tell us about your artist identity and submit KYC details. A Noizes reviewer must approve the request before your account can publish.</p>
+      {/if}
     </div>
 
-    {#if profile.role === 'creator'}
+    {#if profile.role === 'creator' && profile.kyc_status === 'approved'}
       <div class="rounded-xl p-5" style="background: rgba(74,222,128,0.08); border: 1px solid rgba(74,222,128,0.2);">
         <p class="font-bold text-white mb-1">Creator access is active.</p>
-        <p class="text-sm mb-4" style="color: var(--ink-muted);">Your account type and existing Creator tools remain enabled.</p>
+        <p class="text-sm mb-4" style="color: var(--ink-muted);">You can now bake a new .nz in Studio and publish it on the Exchange.</p>
         <a href="/studio" class="btn-spectral rounded-full py-2 px-5 text-sm inline-flex">Open Studio →</a>
       </div>
-    {:else if creatorRequest?.status === 'pending' || form?.creatorSubmitted}
+    {:else if creatorRequest?.status === 'pending' || profile.kyc_status === 'pending' || form?.creatorSubmitted}
       <div class="rounded-xl p-5" style="background: rgba(123,92,240,0.08); border: 1px solid rgba(123,92,240,0.25);">
         <p class="font-bold text-white mb-1">Your Creator request is under review.</p>
-        <p class="text-sm" style="color: var(--ink-muted);">We’ll update your account type when the review is complete.</p>
+        <p class="text-sm" style="color: var(--ink-muted);">Refresh to check the decision. Once approved, you can open Studio and publish.</p>
+        <button type="button" on:click={() => window.location.reload()} class="underline text-white text-sm">Check status</button>
       </div>
     {:else if creatorRequest?.status === 'approved'}
       <div class="rounded-xl p-5" style="background: rgba(123,92,240,0.08); border: 1px solid rgba(123,92,240,0.25);">
         <p class="font-bold text-white mb-1">Your request was approved.</p>
         <p class="text-sm" style="color: var(--ink-muted);">Your account is being updated. Refresh this page in a moment or contact support if Creator access does not appear.</p>
       </div>
+
     {:else}
       {#if creatorRequest?.status === 'rejected'}
         <div class="rounded-xl px-5 py-4 mb-5 text-sm" style="background: rgba(248,113,113,0.08); border: 1px solid rgba(248,113,113,0.25);">
@@ -244,7 +256,7 @@
           <div class="grid md:grid-cols-2 gap-4 mb-4">
             <div>
               <label for="artist_name" class="label-dark">Artist / stage name</label>
-              <input id="artist_name" name="artist_name" type="text" required maxlength="100" class="input-dark w-full rounded-xl" placeholder="Name on your releases" value={profile.display_name ?? ''} />
+              <input id="artist_name" name="artist_name" type="text" required maxlength="100" class="input-dark w-full rounded-xl" placeholder="Name on your releases" value={data.reservation ?? profile.display_name ?? ''} />
             </div>
             <div>
               <label for="years_active" class="label-dark">Years active</label>
@@ -274,8 +286,14 @@
           </div>
         </div>
         <p class="text-xs" style="color: var(--ink-muted);">
-          Use JPG, PNG or WebP and keep both files under 5MB combined. Your documents are stored privately and only visible to the Noizes review team.
+          Use JPG, PNG or WebP and keep both files under 4 MB combined. Your documents are stored privately and only visible to the Noizes review team.
         </p>
+        <div class="space-y-3 text-sm leading-relaxed text-zinc-300">
+          <p>Speccraft Media Ltd. uses these details to check identity, authority and fraud risk. Your ID, selfie and application links go to authorised reviewers. They are separate from your public profile. Verification is required to publish. You can keep using a Collector account without it.</p>
+          <p>Netlify and Supabase process this information outside Kenya, including in the US and Sweden. Read the <a class="underline" href="/legal/privacy" target="_blank" rel="noreferrer">Privacy Policy</a> for retention, safeguards and your rights. For questions or withdrawal, contact privacy@noizes.xyz.</p>
+          <label class="block"><input type="checkbox" name="authority" required value="yes" /> I am at least 18, authorised to represent this artist and agree to the <a class="underline" href="/legal/creator" target="_blank" rel="noreferrer">Creator Agreement</a>.</label>
+          <label class="block"><input type="checkbox" name="identity_consent" required value="yes" /> I consent to Noizes processing my ID and selfie for this review, including processing outside Kenya.</label>
+        </div>
         <button type="submit" class="btn-spectral w-full py-3 rounded-xl font-bold text-sm" disabled={submittingCreator}>
           {submittingCreator ? 'Uploading application…' : 'Submit Creator request for review'}
         </button>

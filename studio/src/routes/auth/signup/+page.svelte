@@ -25,7 +25,7 @@
         </div>
         <h2 class="text-xl font-black text-white mb-2">Check your email</h2>
         <p class="text-sm" style="color: var(--ink-muted);">We sent a confirmation link to <strong class="text-white">{form.email}</strong>. Follow it to activate your Collector account.</p>
-        <a href="/auth/login" class="btn-ghost mt-6 inline-flex">Back to sign in</a>
+        <a href={data?.next === '/claim' ? '/auth/login?next=%2Fclaim' : '/auth/login'} class="btn-ghost mt-6 inline-flex">Back to sign in</a>
       </div>
     {:else}
       <div class="glass rounded-2xl p-8">
@@ -80,7 +80,7 @@
           <a href="/legal/cookies" class="text-white hover:underline">Cookie Notice</a>.
         </p>
         <p class="text-center text-sm mt-3" style="color: var(--ink-muted);">
-          Already have an account? <a href="/auth/login" class="text-white font-semibold hover:underline">Sign in</a>
+          Already have an account? <a href={data?.next === '/claim' ? '/auth/login?next=%2Fclaim' : '/auth/login'} class="text-white font-semibold hover:underline">Sign in</a>
         </p>
       </div>
     {/if}
